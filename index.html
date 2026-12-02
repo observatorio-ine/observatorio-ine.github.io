@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js https://gc.zgo.at/count.js; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://obervatorio-ine.goatcounter.com; connect-src https://obervatorio-ine.goatcounter.com; base-uri 'none'; form-action 'none';" />
   <title>Observatorio INE — Plantilla, Salarios y OEP</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='800' fill='%2360a5fa'%3EINE%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261202m" />
+  <link rel="stylesheet" href="styles.css?v=20261202s" />
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="data/dataset.js"></script>
 </head>
@@ -418,63 +418,98 @@
           </div>
         </div>
 
-        <div class="grid-sim">
-          <aside class="sim-panel" data-ep="interp">
-            <span class="scen-block-lbl">A. Escenario estructural (política AGE / INE)</span>
-            <div class="scenario-btns">
-              <button class="scen-btn active" data-scen="relevo_plan" type="button">1. Relevo + Plan FP</button>
-              <button class="scen-btn" data-scen="compactacion_min" type="button">2. Recorte Ministerios</button>
-              <button class="scen-btn" data-scen="ia_dato_federado" type="button">3. Giro IA + Dato</button>
-              <button class="scen-btn" data-scen="red_territorial" type="button">4. Red INE + Prom. Int.</button>
+        <div class="sim-deck" data-ep="interp">
+          <div class="sim-step-head">
+            <span class="sim-step-num">1</span>
+            <span class="sim-step-title">Elige qué modelo de futuro ocurre</span>
+            <span class="sim-step-sub">4 escenarios independientes que afectan de forma distinta a A1, A2, Ministerios y Delegaciones</span>
+          </div>
+
+          <div class="scen-cards-grid">
+            <button class="scen-btn scen-card active" data-scen="relevo_plan" type="button">
+              <div class="scen-card-top">
+                <span class="scen-dot" style="background:#0f172a"></span>
+                <strong class="scen-card-title">Relevo demográfico</strong>
+              </div>
+              <p class="scen-card-desc">Se cubren las jubilaciones del Baby Boom manteniendo el peso actual de otros ministerios (~39 % de A1).</p>
+              <span class="scen-card-tag">A1 y A2 equilibrados · Base</span>
+            </button>
+
+            <button class="scen-btn scen-card" data-scen="compactacion_min" type="button">
+              <div class="scen-card-top">
+                <span class="scen-dot" style="background:#dc2626"></span>
+                <strong class="scen-card-title">Fusión de Ministerios</strong>
+              </div>
+              <p class="scen-card-desc">Reducción de carteras (22 → 14): se reasigna personal de subsecretarías y se frena 2–3 años la OEP externa.</p>
+              <span class="scen-card-tag tag-red">Golpea mucho más a A1</span>
+            </button>
+
+            <button class="scen-btn scen-card" data-scen="ia_dato_federado" type="button">
+              <div class="scen-card-top">
+                <span class="scen-dot" style="background:#7c3aed"></span>
+                <strong class="scen-card-title">Giro IA y Oficinas del Dato</strong>
+              </div>
+              <p class="scen-card-desc">Los ministerios amplían equipos A1 de ciencia de datos; registros administrativos e IA automatizan tareas A2.</p>
+              <span class="scen-card-tag tag-violet">A1 ↑ sostenido · A2 ↓</span>
+            </button>
+
+            <button class="scen-btn scen-card" data-scen="red_territorial" type="button">
+              <div class="scen-card-top">
+                <span class="scen-dot" style="background:#059669"></span>
+                <strong class="scen-card-title">Refuerzo de Delegaciones INE</strong>
+              </div>
+              <p class="scen-card-desc">Freno en otros ministerios; el INE prioriza cubrir sus 122 vacantes provinciales A2 y el ascenso interno C1→A2→A1.</p>
+              <span class="scen-card-tag tag-green">A2 ↑ temprano · Más Prom. Int.</span>
+            </button>
+          </div>
+
+          <div class="sim-toolbar">
+            <div class="sim-toolbar-group">
+              <span class="sim-step-num">2</span>
+              <span class="sim-toolbar-lbl">Margen presupuestario:</span>
+              <div class="subscen-btns">
+                <button class="subscen-btn" data-sub="austeridad" type="button">Austeridad dura</button>
+                <button class="subscen-btn" data-sub="contencion" type="button">Contención</button>
+                <button class="subscen-btn active" data-sub="central" type="button">Central</button>
+                <button class="subscen-btn" data-sub="expansivo" type="button">Holgura fiscal</button>
+              </div>
             </div>
-
-            <span class="scen-block-lbl">B. Subescenario fiscal (intensidad en este escenario)</span>
-            <div class="subscen-btns">
-              <button class="subscen-btn" data-sub="austeridad" type="button">Austeridad</button>
-              <button class="subscen-btn" data-sub="contencion" type="button">Contención</button>
-              <button class="subscen-btn active" data-sub="central" type="button">Central</button>
-              <button class="subscen-btn" data-sub="expansivo" type="button">Holgura</button>
-            </div>
-
-            <div class="scen-desc-box" id="scen-desc-box"></div>
-
             <label class="compare-toggle">
               <input type="checkbox" id="chk-compare-scen" checked />
-              <span>Superponer los 4 escenarios (ver cruces P50)</span>
+              <span>Comparar los 4 escenarios en las gráficas</span>
             </label>
+          </div>
 
-            <div class="slider-group">
-              <div class="slider-head">
-                <span>1. Crecimiento PIB España</span>
-                <span class="slider-val" id="val-pib">+2,2 %</span>
+          <details class="adv-drawer">
+            <summary>⚙️ Personalizar parámetros del modelo (PIB, clima fiscal, arquitectura ministerial, edad de jubilación y promoción interna)</summary>
+            <div class="adv-grid">
+              <div class="slider-group">
+                <div class="slider-head">
+                  <span>Crecimiento PIB España</span>
+                  <span class="slider-val" id="val-pib">+2,2 %</span>
+                </div>
+                <input type="range" id="sl-pib" min="-1.5" max="3.5" step="0.1" value="2.2" />
+                <div class="slider-help">Actual 25–26: +2,6 % · Prev. BdE 27: +2,2 %.</div>
               </div>
-              <input type="range" id="sl-pib" min="-1.5" max="3.5" step="0.1" value="2.2" />
-              <div class="slider-help">Actual 25–26: +2,6 % · Prev. BdE 27: +2,2 %.</div>
-            </div>
-
-            <div class="slider-group">
-              <div class="slider-head">
-                <span>2. Clima político-fiscal</span>
-                <span class="slider-val" id="val-ciclo">Incierto</span>
+              <div class="slider-group">
+                <div class="slider-head">
+                  <span>Clima político-fiscal</span>
+                  <span class="slider-val" id="val-ciclo">Incierto</span>
+                </div>
+                <select id="sel-politica" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:6px 8px">
+                  <option value="continuidad">Continuidad expansiva (~110–120 %)</option>
+                  <option value="contencion">Contención moderada (~85–95 %)</option>
+                  <option value="austeridad">Austeridad dura (~45–60 %)</option>
+                  <option value="mixto_incierto" selected>Incierto (mezcla de escenarios)</option>
+                </select>
               </div>
-              <select id="sel-politica" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:6px 8px">
-                <option value="continuidad">Continuidad expansiva (~110–120 %)</option>
-                <option value="contencion">Contención moderada (~85–95 %)</option>
-                <option value="austeridad">Austeridad dura (~45–60 %)</option>
-                <option value="mixto_incierto" selected>Incierto (mezcla de escenarios)</option>
-              </select>
-            </div>
-
-            <div class="slider-group">
-              <div class="slider-head">
-                <span>3. Cobertura vacantes netas</span>
-                <span class="slider-val" id="val-absvac">55 %</span>
+              <div class="slider-group">
+                <div class="slider-head">
+                  <span>Cobertura vacantes netas</span>
+                  <span class="slider-val" id="val-absvac">55 %</span>
+                </div>
+                <input type="range" id="sl-absvac" min="0" max="100" step="5" value="55" />
               </div>
-              <input type="range" id="sl-absvac" min="0" max="100" step="5" value="55" />
-            </div>
-
-            <details class="adv-details">
-              <summary>⚙️ Ajustes avanzados y ministerios (8)</summary>
               <div class="slider-group">
                 <div class="slider-head"><span>Arquitectura ministerial</span><span class="slider-val" id="val-arq-min">Estable</span></div>
                 <select id="sel-arq-min" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:5px 8px">
@@ -524,45 +559,45 @@
                 </div>
               </div>
               <div class="slider-group">
-                <div class="slider-head"><span>Volatilidad</span><span class="slider-val" id="val-vol">Media</span></div>
+                <div class="slider-head"><span>Volatilidad Monte Carlo</span><span class="slider-val" id="val-vol">Media</span></div>
                 <input type="range" id="sl-vol" min="1" max="3" step="1" value="2" />
               </div>
-              <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;font-weight:600;cursor:pointer">
-                <input type="checkbox" id="chk-cascada" checked />
-                Incluir cascada A2 → A1
-              </label>
-            </details>
-          </aside>
-
-          <div>
-            <div class="callout interp" id="sim-live-summary" data-ep="interp" style="margin-bottom:14px"></div>
-            <div class="kpi-grid-3" id="kpi-sim"></div>
-
-            <div class="grid-2">
-              <div class="card" data-ep="direct interp">
-                <div class="card-head">
-                  <div>
-                    <div class="card-title-row">
-                      <h2 class="card-title">A1 Estadísticos — Escenarios 2014–2035</h2>
-                      <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
-                    </div>
-                  </div>
-                </div>
-                <div id="chart-sim-a1" class="chart-box"></div>
-              </div>
-
-              <div class="card" data-ep="direct interp">
-                <div class="card-head">
-                  <div>
-                    <div class="card-title-row">
-                      <h2 class="card-title">A2 Diplomados — Escenarios 2014–2035</h2>
-                      <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
-                    </div>
-                  </div>
-                </div>
-                <div id="chart-sim-a2" class="chart-box"></div>
+              <div class="slider-group" style="display:flex;align-items:center">
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;font-weight:600;cursor:pointer">
+                  <input type="checkbox" id="chk-cascada" checked />
+                  Incluir cascada interna A2 → A1
+                </label>
               </div>
             </div>
+          </details>
+        </div>
+
+        <div class="callout interp" id="sim-live-summary" data-ep="interp" style="margin-bottom:14px"></div>
+        <div class="kpi-grid-3" id="kpi-sim"></div>
+
+        <div class="grid-2">
+          <div class="card" data-ep="direct interp">
+            <div class="card-head">
+              <div>
+                <div class="card-title-row">
+                  <h2 class="card-title">A1 Estadísticos — Escenarios 2014–2035</h2>
+                  <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
+                </div>
+              </div>
+            </div>
+            <div id="chart-sim-a1" class="chart-box"></div>
+          </div>
+
+          <div class="card" data-ep="direct interp">
+            <div class="card-head">
+              <div>
+                <div class="card-title-row">
+                  <h2 class="card-title">A2 Diplomados — Escenarios 2014–2035</h2>
+                  <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
+                </div>
+              </div>
+            </div>
+            <div id="chart-sim-a2" class="chart-box"></div>
           </div>
         </div>
       </div>
@@ -1134,7 +1169,7 @@
     <strong>Observatorio INE</strong> · Proyecto independiente (no oficial del INE) elaborado con apoyo de IA sobre datos públicos oficiales · Sin cookies de seguimiento ni datos personales · Aportaciones y correcciones: <strong>observatorio.ine@gmail.com</strong>
   </footer>
 
-  <script src="app.js?v=20261202m"></script>
+  <script src="app.js?v=20261202s"></script>
   <script data-goatcounter="https://obervatorio-ine.goatcounter.com/count" async src="https://gc.zgo.at/count.js" referrerpolicy="no-referrer"></script>
 </body>
 </html>

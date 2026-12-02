@@ -1878,31 +1878,30 @@
   const slVol = document.getElementById('sl-vol');
   const chkCascada = document.getElementById('chk-cascada');
   const chkCompareScen = document.getElementById('chk-compare-scen');
-  const scenDescBox = document.getElementById('scen-desc-box');
 
   const STRUCT_SCENARIOS = {
     relevo_plan: {
-      short: '1. Relevo + Plan FP',
-      lbl: '1. Relevo Baby Boom + Plan Función Pública',
-      desc: '<strong>Continuidad institucional:</strong> planificación plurianual para relevar la ola de jubilaciones manteniendo el reparto INE / Otros Ministerios (~39 % A1 y ~30 % A2 fuera del INE).',
+      short: 'Relevo demográfico',
+      lbl: 'Relevo demográfico (inercia actual)',
+      desc: 'Se cubren las jubilaciones del Baby Boom manteniendo el peso actual de otros ministerios (~39 % A1 y ~30 % A2 fuera del INE).',
       arq: 'estable', sesgo: 'neutro', giro: '2028', absvacBase: 55, pia1: 25, pia2: 14, cascada: true, color: '#0f172a',
     },
     compactacion_min: {
-      short: '2. Recorte Ministerios',
-      lbl: '2. Compactación Ministerial (22 → 14 min.)',
-      desc: '<strong>Efecto fusión de ministerios:</strong> suprime subsecretarías y unidades sectoriales desde el año de giro; reasigna efectivos (frenazo de 2–3 años) y golpea mucho más a <strong>A1</strong> (~39 % externo → ~18 %) que a A2.',
+      short: 'Fusión Ministerios',
+      lbl: 'Fusión de Ministerios (22 → 14 carteras)',
+      desc: 'Suprime subsecretarías y unidades sectoriales desde el año de giro; reasigna efectivos (frenazo de 2–3 años) y golpea mucho más a A1 que a A2.',
       arq: 'compactacion', sesgo: 'neutro', giro: '2028', absvacBase: 35, pia1: 22, pia2: 12, cascada: true, color: '#dc2626',
     },
     ia_dato_federado: {
-      short: '3. Giro IA + Dato',
-      lbl: '3. Giro IA, Registros y Oficinas del Dato',
-      desc: '<strong>Divergencia A1 ↑ / A2 ↓:</strong> oficinas del dato en ministerios y reglamento europeo disparan la demanda de <strong>A1</strong> (~52 % externo), mientras registros administrativos e IA automatizan tareas intermedias de <strong>A2</strong>.',
+      short: 'Giro IA y Dato',
+      lbl: 'Giro IA y Oficinas del Dato',
+      desc: 'Oficinas del dato en ministerios y reglamento europeo impulsan A1, mientras registros administrativos e IA automatizan tareas intermedias de A2.',
       arq: 'expansion_dato', sesgo: 'ia_registros', giro: '2028', absvacBase: 50, pia1: 28, pia2: 11, cascada: true, color: '#7c3aed',
     },
     red_territorial: {
-      short: '4. Red INE + Prom. Int.',
-      lbl: '4. Blindaje Red Territorial INE y Prom. Interna',
-      desc: '<strong>Divergencia A2 ↑ / A1 TL ↓:</strong> frena ampliación en ministerios (~73 %+ para el INE) y concentra OEP tempranas en cubrir las <strong>122 vacantes provinciales A2</strong> y la promoción interna C1→A2→A1.',
+      short: 'Refuerzo Delegaciones',
+      lbl: 'Refuerzo de Delegaciones INE y Prom. Interna',
+      desc: 'Frena ampliación en otros ministerios y prioriza cubrir las 122 vacantes provinciales A2 del INE junto con la promoción interna C1→A2→A1.',
       arq: 'prioridad_ine', sesgo: 'territorial_pi', giro: '2027', absvacBase: 85, pia1: 35, pia2: 22, cascada: true, color: '#059669',
     },
   };
@@ -2224,11 +2223,6 @@
 
     const stObj = STRUCT_SCENARIOS[activeStructKey] || STRUCT_SCENARIOS.relevo_plan;
     const subObj = FISCAL_SUBSCENARIOS[activeSubKey] || FISCAL_SUBSCENARIOS.central;
-    if (scenDescBox) {
-      scenDescBox.innerHTML = isCustomSim
-        ? `<strong>Ajuste manual activo:</strong> Arquitectura <b>${esc(arqNames[curParams.arqMin])}</b> · Vector <b>${esc(sesgoNames[curParams.sesgoOrg])}</b>. Pulsa un escenario arriba para volver a los presets.`
-        : stObj.desc;
-    }
 
     const { proj, c5A1, c5A2, otrosShareA1 } = computeSimulation(curParams);
     const compareOn = !!(chkCompareScen && chkCompareScen.checked);
