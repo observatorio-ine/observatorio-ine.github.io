@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js https://gc.zgo.at/count.js; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://obervatorio-ine.goatcounter.com; connect-src https://obervatorio-ine.goatcounter.com; base-uri 'none'; form-action 'none';" />
   <title>Observatorio INE — Plantilla, Salarios y OEP</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='800' fill='%2360a5fa'%3EINE%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261202c1" />
+  <link rel="stylesheet" href="styles.css?v=20261202p" />
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="data/dataset.js"></script>
 </head>
@@ -66,44 +66,50 @@
 
     <!-- ==================== TAB 1: PLANTILLA, FLUJO Y BABY BOOM ==================== -->
     <section id="tab-resumen" class="tab-panel active">
+      <!-- RESUMEN EN 30 SEGUNDOS (ESPAÑOL LLANO, SIN JERGA) -->
+      <div class="story-hero" data-ep="direct inferred">
+        <div class="story-hero-head">
+          <h2 class="story-hero-title">El INE en 30 segundos: qué está pasando con su plantilla</h2>
+          <span class="story-hero-sub">Tres claves verificadas con datos oficiales (BOE, Transparencia, Función Pública e INE)</span>
+        </div>
+        <div class="story-trio">
+          <div class="story-pillar sp-alert">
+            <div class="story-pillar-kicker">1 · Envejecimiento acelerado</div>
+            <div class="story-pillar-big">67,4 % tiene ≥50 años</div>
+            <p class="story-pillar-txt">El INE envejece mucho más rápido que el resto del Estado (52,7 %). En 10 años se jubila casi la mitad de la plantilla actual, sobre todo personal de campo y delegaciones (~80 % de las bajas son laborales M1 y administrativos C1).</p>
+          </div>
+          <div class="story-pillar sp-blue">
+            <div class="story-pillar-kicker">2 · Dos INE: Madrid vs. Provincias</div>
+            <div class="story-pillar-big">+65 A1 Madrid · 122 vac. A2</div>
+            <p class="story-pillar-txt">La Sede Central de Madrid crece en puestos técnicos superiores A1, mientras las 52 Delegaciones pierden personal laboral de campo (−664 M1) y arrastran vacantes crónicas difíciles de cubrir en A2 y C1.</p>
+          </div>
+          <div class="story-pillar sp-green">
+            <div class="story-pillar-kicker">3 · Sueldos frente a vivienda</div>
+            <div class="story-pillar-big">−38 % vs. vivienda (2015–26)</div>
+            <p class="story-pillar-txt">Sin productividad, A1 y A2 han perdido ~16–17 % frente al IPC desde 2010. En Madrid, alquilar un piso de 55 m² consume más del 60 % del sueldo neto de un A2 recién ingresado, impulsando la rotación hacia provincias u otros ministerios.</p>
+          </div>
+        </div>
+      </div>
+
       <!-- Doble acceso rápido por perfil -->
       <div class="role-paths">
         <div class="role-path">
-          <div class="role-path-title">🏛️ ¿Trabajas ya en el INE (A1, A2, C1 o Laboral M1)?</div>
+          <div class="role-path-title">🏛️ ¿Trabajas ya en el INE?</div>
           <div class="role-path-links">
             <button class="jump-btn" data-jump-tab="delegaciones" type="button">Ver mi Delegación / Sede Central →</button>
-            <button class="jump-btn" data-jump-tab="carrera" type="button">¿Compensa promocionar C1→A2 / A2→A1? →</button>
-            <button class="jump-btn" data-jump-tab="oep" type="button">Promoción Interna y OEP →</button>
+            <button class="jump-btn" data-jump-tab="carrera" type="button">Sueldos reales y promoción interna →</button>
           </div>
         </div>
         <div class="role-path rp-opo">
-          <div class="role-path-title">🎯 ¿Estás opositando o preparando el INE?</div>
+          <div class="role-path-title">🎯 ¿Estás opositando al INE?</div>
           <div class="role-path-links">
             <button class="jump-btn" data-jump-tab="oep" type="button">Plazas reales y Simulador 2027–2035 →</button>
             <button class="jump-btn" data-jump-tab="carrera" type="button">Sueldo 1er destino (A1, A2, C1) →</button>
-            <button class="jump-btn" data-jump-tab="delegaciones" type="button">Destinos en provincias →</button>
           </div>
         </div>
       </div>
 
-      <!-- PIEZA CENTRAL: DIAGRAMA SANKEY DEL FLUJO DE PERSONAL -->
-      <div class="card" data-ep="direct">
-        <div class="card-head">
-          <div>
-            <div class="card-title-row">
-              <h2 class="card-title">Mapa del Flujo de Personal en el INE (2020–2026 · 1.732 nombramientos BOE)</h2>
-              <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
-            </div>
-            <p class="card-desc">De izquierda a derecha: vía de entrada (Turno Libre/Estab., Promoción Interna o Funcionarización M1→C1) → Cuerpo → Destino inicial real (de los 1.991 nombramientos BOE 2012–2026, 1.732 corresponden a 2020–2026).</p>
-          </div>
-        </div>
-        <div id="chart-sankey-flujo" class="chart-box-sankey"></div>
-      </div>
-
-      <!-- LAS 5 CAUSAS RAÍZ -->
-      <div class="causes-grid" id="causes-grid"></div>
-
-      <!-- BLOQUE DEMOGRÁFICO CLAVE (DIAGNÓSTICO DE PLANTILLA) -->
+      <!-- BLOQUE VISUAL 1: ENVEJECIMIENTO Y JUBILACIONES (LO MÁS INTUITIVO PRIMERO) -->
       <div class="callout warn" id="callout-age-rectif" data-ep="direct inferred"></div>
 
       <div class="grid-2">
@@ -111,10 +117,10 @@
           <div class="card-head">
             <div>
               <div class="card-title-row">
-                <h2 class="card-title">Envejecimiento: INE vs. Media AGE (misma fecha, 2024–2026)</h2>
+                <h2 class="card-title">Envejecimiento: INE vs. Media del Estado (2024–2026)</h2>
                 <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
               </div>
-              <p class="card-desc">% de plantilla con ≥50 y ≥60 años (microdatos BEPSAP). La AGE ya rejuvenece (52,7 % ≥50), mientras el INE sigue en 67,4 %.</p>
+              <p class="card-desc">% de plantilla con 50 o más años y con 60 o más. El resto de la Administración ya rejuvenece (52,7 % ≥50), mientras el INE sigue en 67,4 %.</p>
             </div>
           </div>
           <div id="chart-ine-vs-age" class="chart-box"></div>
@@ -124,15 +130,37 @@
           <div class="card-head">
             <div>
               <div class="card-title-row">
-                <h2 class="card-title">¿Quién se jubila en los próximos 10 años? (por colectivo)</h2>
-                <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Cálculo post-CRJ</span>
+                <h2 class="card-title">¿Quién se jubila en los próximos 10 años?</h2>
+                <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Cálculo</span>
               </div>
-              <p class="card-desc">Jubilaciones estimadas a 10 años en colectivos puros (~80 % en la base M1, C1 y C2+E1; excluye puestos dobles para evitar duplicidades y descuenta ingresos jóvenes de 2026 en A1/A2).</p>
+              <p class="card-desc">Volumen estimado de jubilaciones por colectivo: casi 8 de cada 10 bajas ocurren en la base operativa (laborales M1, administrativos C1 y C2+E1).</p>
             </div>
           </div>
           <div id="chart-jub-volumen" class="chart-box"></div>
         </div>
       </div>
+
+      <!-- BLOQUE VISUAL 2: DIAGRAMA SANKEY CON GUÍA DE LECTURA EN 3 PASOS -->
+      <div class="card" data-ep="direct">
+        <div class="card-head">
+          <div>
+            <div class="card-title-row">
+              <h2 class="card-title">¿Cómo entra el personal y dónde acaba trabajando? (2020–2026)</h2>
+              <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo · 1.732 nombramientos BOE</span>
+            </div>
+            <p class="card-desc"><strong>Cómo leer este gráfico (de izquierda a derecha):</strong> casi todo <strong>C1</strong> acaba en Delegaciones Provinciales (96 %), mientras que el <strong>39 % de A1</strong> y el <strong>30 % de A2</strong> acaban en otros ministerios fuera del INE.</p>
+          </div>
+        </div>
+        <div class="sankey-guide">
+          <span><strong>① Cómo entran</strong> (Oposición, promoción interna o cambio de laboral a funcionario)</span>
+          <span><strong>② Qué cuerpo</strong> (A1 Superiores, A2 Diplomados o C1 Administrativos)</span>
+          <span><strong>③ Dónde trabajan</strong> (Sede Central Madrid, 52 Delegaciones u Otros Ministerios)</span>
+        </div>
+        <div id="chart-sankey-flujo" class="chart-box-sankey"></div>
+      </div>
+
+      <!-- LAS 5 CLAVES EXPLICADAS SIN JERGA -->
+      <div class="causes-grid" id="causes-grid"></div>
 
       <!-- ACORDEÓN 1: RESPALDO DOCUMENTAL -->
       <details class="fold-card" data-ep="direct interp">
@@ -475,7 +503,7 @@
               </div>
             </div>
             <label class="compare-toggle">
-              <input type="checkbox" id="chk-compare-scen" checked />
+              <input type="checkbox" id="chk-compare-scen" />
               <span>Comparar los 4 escenarios en las gráficas</span>
             </label>
           </div>
@@ -1184,7 +1212,7 @@
     <strong>Observatorio INE</strong> · Proyecto independiente (no oficial del INE) elaborado con apoyo de IA sobre datos públicos oficiales · Sin cookies de seguimiento ni datos personales · Aportaciones y correcciones: <strong>observatorio.ine@gmail.com</strong>
   </footer>
 
-  <script src="app.js?v=20261202c1"></script>
+  <script src="app.js?v=20261202p"></script>
   <script data-goatcounter="https://obervatorio-ine.goatcounter.com/count" async src="https://gc.zgo.at/count.js" referrerpolicy="no-referrer"></script>
 </body>
 </html>

@@ -1328,6 +1328,97 @@ tbody tr.summary-row td:first-child {
 .mini-kpi .val { font-size: 1.15rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 .mini-kpi .sub { font-size: 0.71rem; color: var(--ink-muted); }
 
+/* Story Hero (Tab 1 plain-Spanish 30-second intro) */
+.story-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.story-hero-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 13px;
+}
+
+.story-hero-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.story-hero-sub {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.story-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.story-pillar {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid var(--navy);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.story-pillar.sp-alert { border-left-color: var(--alert); background: #fef2f2; border-color: #fecaca; }
+.story-pillar.sp-blue { border-left-color: var(--a1); background: #eff6ff; border-color: #bfdbfe; }
+.story-pillar.sp-green { border-left-color: var(--a2); background: #ecfdf5; border-color: #a7f3d0; }
+
+.story-pillar-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.story-pillar-big {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 5px;
+  line-height: 1.2;
+}
+
+.story-pillar-txt {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.46;
+}
+
+.sankey-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.sankey-guide strong {
+  color: var(--ink);
+}
+
 /* Root Causes Story Grid */
 .causes-grid {
   display: grid;
@@ -1474,7 +1565,7 @@ footer {
 }
 
 @media (max-width: 1080px) {
-  .grid-2, .grid-3, .grid-asymm, .grid-sim, .kpi-grid-3 {
+  .grid-2, .grid-3, .grid-asymm, .grid-sim, .kpi-grid-3, .story-trio {
     grid-template-columns: 1fr;
   }
   .scen-cards-grid, .adv-grid {
@@ -1502,7 +1593,7 @@ footer {
 
 @media (max-width: 760px) {
   .mobile-banner { display: block; }
-  .role-paths, .kpi-grid-4, .scen-cards-grid, .adv-grid { grid-template-columns: 1fr; }
+  .role-paths, .kpi-grid-4, .scen-cards-grid, .adv-grid, .sankey-guide { grid-template-columns: 1fr; }
   .subscen-btns { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
   .compare-toggle { width: 100%; }
   .hero-stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }

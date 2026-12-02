@@ -393,29 +393,29 @@
 
   document.getElementById('causes-grid').innerHTML = `
     <div class="cause-card cc-1" data-ep="direct interp">
-      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">1</span><h3 class="cause-title">Tecnificación y expansión A1 en Madrid</h3></div>
-      <p class="cause-body">El <strong>RD 965/2025</strong> (4ª D.G. Cuentas Nacionales + Laboratorio de Datos) y el <strong>PEN 2025–2028</strong> explican el salto de <strong>+65 A1 N26</strong> en oct-2026. <strong>0/52 delegaciones</strong> tienen más de 1 A1.</p>
-      <div class="cause-foot">${epBadge('direct', 'BOE / RPT')} ${epBadge('interp', 'RD 965/2025')}</div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">1</span><h3 class="cause-title">Más perfiles técnicos en Madrid</h3></div>
+      <p class="cause-body">La nueva estructura del INE (4ª Dirección General y Laboratorio de Datos) crea <strong>+65 puestos A1</strong> en Madrid en 2026. En cambio, <strong>ninguna de las 52 delegaciones</strong> tiene más de un A1.</p>
+      <div class="cause-foot">${epBadge('direct', 'BOE / Plantilla')} ${epBadge('interp', 'RD 965/2025')}</div>
     </div>
     <div class="cause-card cc-2" data-ep="direct interp">
-      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">2</span><h3 class="cause-title">Contracción y externalización del campo</h3></div>
-      <p class="cause-body">La base cae de <strong>69,9 % a 62,5 %</strong> (−664 laborales M1 ocupados y <strong>1.116 vacantes M1</strong> en extinción/CRJ), sustituida por registros administrativos (<em>DataStat</em>, <em>Padrón online</em>) y contratas externas.</p>
-      <div class="cause-foot">${epBadge('direct', 'RPT')} ${epBadge('interp', 'PEN + Prensa')}</div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">2</span><h3 class="cause-title">Menos encuestadores de campo</h3></div>
+      <p class="cause-body">La base operativa baja del <strong>69,9 % al 62,5 %</strong> de la plantilla (−664 laborales M1 ocupados), sustituida progresivamente por registros administrativos, encuestas online y contratos externos.</p>
+      <div class="cause-foot">${epBadge('direct', 'Plantilla RPT')} ${epBadge('interp', 'Registros')}</div>
     </div>
     <div class="cause-card cc-3" data-ep="direct inferred">
-      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">3</span><h3 class="cause-title">Erosión salarial real y vivienda en Madrid</h3></div>
-      <p class="cause-body">Sin productividad, A1/A2 pierden <strong>−17 % / −16 %</strong> vs. IPC desde 2010 y <strong>−38 %</strong> vs. vivienda desde 2015. En Sede Central Madrid (<strong>28.739 €</strong> en N20), A2 acumula <strong>28,9 %</strong> de vacantes.</p>
-      <div class="cause-foot">${epBadge('direct', 'Hacienda + IPC')} ${epBadge('inferred', 'Cálculo real')}</div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">3</span><h3 class="cause-title">Salarios y vivienda en Madrid</h3></div>
+      <p class="cause-body">Sin productividad, A1 y A2 pierden <strong>−17 % / −16 %</strong> frente a la inflación desde 2010 y <strong>−38 %</strong> frente a la vivienda desde 2015. En Sede Central Madrid, A2 acumula un <strong>28,9 %</strong> de vacantes.</p>
+      <div class="cause-foot">${epBadge('direct', 'Hacienda + IPC')} ${epBadge('inferred', 'Poder adquisitivo')}</div>
     </div>
     <div class="cause-card cc-4" data-ep="direct inferred interp">
-      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">4</span><h3 class="cause-title">Promoción Interna asimétrica</h3></div>
-      <p class="cause-body"><strong>A2→A1</strong> cubre ~64 % reciente (+15.082 € desde N20) y, junto al Turno Libre, vacía A2 en Madrid. <strong>C1→A2</strong> estuvo casi desierta (9,3 % en 2014–26), pero los <strong>389 C1 TL (441 con PI)</strong> de 2023–26 crean cantera.</p>
-      <div class="cause-foot">${epBadge('direct', 'BOE PI')} ${epBadge('interp', 'Cantera 27–29')}</div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">4</span><h3 class="cause-title">Ascenso interno desigual</h3></div>
+      <p class="cause-body">Subir de <strong>A2 a A1</strong> cubre el ~64 % de plazas recientes (+15.082 € desde N20), mientras subir de <strong>C1 a A2</strong> estuvo casi desierto (9,3 %), aunque los nuevos C1 de 2023–26 empiezan a crear cantera.</p>
+      <div class="cause-foot">${epBadge('direct', 'BOE')} ${epBadge('interp', 'Prom. Interna')}</div>
     </div>
     <div class="cause-card cc-5" data-ep="direct inferred interp">
-      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">5</span><h3 class="cause-title">Baby Boom en la base + ciclo fiscal</h3></div>
-      <p class="cause-body">El INE supera en <strong>+14,7 pp</strong> a la AGE en ≥50 años (67,4 % vs. 52,7 %), pero <strong>~80 % de las bajas a 10 años</strong> son base operativa. Las OEP 2025–26 en tránsito suman <strong>${totPipeA1} A1 y ${totPipeA2} A2</strong>.</p>
-      <div class="cause-foot">${epBadge('direct', 'BEPSAP 26')} ${epBadge('interp', 'Simulador')}</div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="cause-num">5</span><h3 class="cause-title">Ola de jubilaciones y nuevas OEP</h3></div>
+      <p class="cause-body">El INE supera en <strong>+14,7 puntos</strong> a la media del Estado en ≥50 años (67,4 % vs. 52,7 %). Además, hay <strong>${totPipeA1} A1, ${totPipeA2} A2 y 223 C1</strong> ya aprobados en las OEP 2025–26 pendientes de incorporarse.</p>
+      <div class="cause-foot">${epBadge('direct', 'Función Pública')} ${epBadge('interp', 'Simulador')}</div>
     </div>
   `;
 
