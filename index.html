@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js https://gc.zgo.at/count.js; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://obervatorio-ine.goatcounter.com; connect-src https://obervatorio-ine.goatcounter.com; base-uri 'none'; form-action 'none';" />
+  <title>Observatorio INE — Plantilla, Salarios y OEP</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='800' fill='%2360a5fa'%3EINE%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="data/dataset.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div>
+          <h1 class="brand-title">Observatorio INE</h1>
+          <p class="brand-sub">
+            Flujos de personal, retribuciones reales (A1, A2 y C1), 52 Delegaciones Provinciales y previsión de OEP con datos oficiales del BOE, Transparencia, Función Pública e INE
+          </p>
+        </div>
+        <div class="header-actions">
+          <button class="glossary-btn" id="btn-open-glossary" type="button">? Glosario rápido</button>
+        </div>
+      </div>
+
+      <div class="hero-stats-strip" id="hero-stats-strip"></div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="resumen" role="tab" aria-selected="true">1. Plantilla y Baby Boom</button>
+        <button class="tab-btn" data-tab="oep" role="tab" aria-selected="false">2. OEP y Simulador 2035</button>
+        <button class="tab-btn" data-tab="carrera" role="tab" aria-selected="false">3. Salarios y Movilidad</button>
+        <button class="tab-btn" data-tab="delegaciones" role="tab" aria-selected="false">4. Mapa de Delegaciones</button>
+        <button class="tab-btn" data-tab="auditoria" role="tab" aria-selected="false">5. Metodología y Fuentes</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Barra compacta de solidez epistémica -->
+  <div class="ep-bar" role="region" aria-label="Nivel de solidez de los datos">
+    <div class="ep-bar-inner">
+      <div class="ep-legend-items">
+        <strong style="color:var(--ink)">Etiquetas:</strong>
+        <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+        <span>Registro oficial</span>
+        <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Cálculo</span>
+        <span>Cruce verificable</span>
+        <span class="ep-badge ep-interp"><span class="ep-dot"></span>Interpretación</span>
+        <span>Hipótesis / modelo</span>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center" id="ep-filter-group">
+        <button class="ep-filter-btn active" data-ep-filter="all">Ver todo</button>
+        <button class="ep-filter-btn" data-ep-filter="direct">Directos</button>
+        <button class="ep-filter-btn" data-ep-filter="inferred">Cálculos</button>
+        <button class="ep-filter-btn" data-ep-filter="interp">Interpretación</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="main">
+    <div class="mobile-banner">
+      <strong>📱 Vista móvil optimizada:</strong> los bloques densos y tablas largas aparecen plegados para facilitar la lectura. Para explorar el mapa completo y el simulador avanzado a pantalla ancha se recomienda abrir en ordenador.
+    </div>
+
+    <!-- ==================== TAB 1: PLANTILLA, FLUJO Y BABY BOOM ==================== -->
+    <section id="tab-resumen" class="tab-panel active">
+      <!-- Doble acceso rápido por perfil -->
+      <div class="role-paths">
+        <div class="role-path">
+          <div class="role-path-title">🏛️ ¿Trabajas ya en el INE (A1, A2, C1 o Laboral M1)?</div>
+          <div class="role-path-links">
+            <button class="jump-btn" data-jump-tab="delegaciones" type="button">Ver mi Delegación / Sede Central →</button>
+            <button class="jump-btn" data-jump-tab="carrera" type="button">¿Compensa promocionar C1→A2 / A2→A1? →</button>
+            <button class="jump-btn" data-jump-tab="oep" type="button">Promoción Interna y OEP →</button>
+          </div>
+        </div>
+        <div class="role-path rp-opo">
+          <div class="role-path-title">🎯 ¿Estás opositando o preparando el INE?</div>
+          <div class="role-path-links">
+            <button class="jump-btn" data-jump-tab="oep" type="button">Plazas reales y Simulador 2027–2035 →</button>
+            <button class="jump-btn" data-jump-tab="carrera" type="button">Sueldo 1er destino (A1, A2, C1) →</button>
+            <button class="jump-btn" data-jump-tab="delegaciones" type="button">Destinos en provincias →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PIEZA CENTRAL: DIAGRAMA SANKEY DEL FLUJO DE PERSONAL -->
+      <div class="card" data-ep="direct">
+        <div class="card-head">
+          <div>
+            <div class="card-title-row">
+              <h2 class="card-title">Mapa del Flujo de Personal en el INE (2020–2026 · 1.732 nombramientos BOE)</h2>
+              <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+            </div>
+            <p class="card-desc">De izquierda a derecha: vía de entrada (Turno Libre/Estab., Promoción Interna o Funcionarización M1→C1) → Cuerpo → Destino inicial real (de los 1.991 nombramientos BOE 2012–2026, 1.732 corresponden a 2020–2026).</p>
+          </div>
+        </div>
+        <div id="chart-sankey-flujo" class="chart-box-sankey"></div>
+      </div>
+
+      <!-- LAS 5 CAUSAS RAÍZ -->
+      <div class="causes-grid" id="causes-grid"></div>
+
+      <!-- BLOQUE DEMOGRÁFICO CLAVE (DIAGNÓSTICO DE PLANTILLA) -->
+      <div class="callout warn" id="callout-age-rectif" data-ep="direct inferred"></div>
+
+      <div class="grid-2">
+        <div class="card" data-ep="direct">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">Envejecimiento: INE vs. Media AGE (misma fecha, 2024–2026)</h2>
+                <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+              </div>
+              <p class="card-desc">% de plantilla con ≥50 y ≥60 años (microdatos BEPSAP). La AGE ya rejuvenece (52,7 % ≥50), mientras el INE sigue en 67,4 %.</p>
+            </div>
+          </div>
+          <div id="chart-ine-vs-age" class="chart-box"></div>
+        </div>
+
+        <div class="card inferred-card" data-ep="inferred">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">¿Quién se jubila en los próximos 10 años? (por colectivo)</h2>
+                <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Cálculo post-CRJ</span>
+              </div>
+              <p class="card-desc">Jubilaciones estimadas a 10 años en colectivos puros (~80 % en la base M1, C1 y C2+E1; excluye puestos dobles para evitar duplicidades y descuenta ingresos jóvenes de 2026 en A1/A2).</p>
+            </div>
+          </div>
+          <div id="chart-jub-volumen" class="chart-box"></div>
+        </div>
+      </div>
+
+      <!-- ACORDEÓN 1: RESPALDO DOCUMENTAL -->
+      <details class="fold-card" data-ep="direct interp">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Respaldo Documental: Planes Oficiales (RD 965/2025, PEN 2025–28) y Prensa <span class="ep-badge ep-direct"><span class="ep-dot"></span>4 normas BOE + prensa</span></span>
+          <span class="fold-hint">Pulsar para desplegar tabla</span>
+        </summary>
+        <div class="fold-body">
+          <div class="table-wrap">
+            <table id="tbl-evidencia-externa">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Norma / Plan / Fuente</th>
+                  <th>Causa contrastada</th>
+                  <th>Qué establece la fuente</th>
+                  <th>Encaje con nuestros datos</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <!-- ACORDEÓN 2: EVOLUCIÓN DETALLADA DE PLANTILLA RPT (2023-2026) -->
+      <details class="fold-card" data-ep="direct inferred interp">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Evolución detallada de plantilla RPT (2023–2026), reconversión M1→C1, altas BOE y tabla Oct-2026</span>
+          <span class="fold-hint">4 gráficas + tabla completa</span>
+        </summary>
+        <div class="fold-body">
+          <div class="card" data-ep="direct">
+            <div class="card-head">
+              <div>
+                <div class="card-title-row">
+                  <h2 class="card-title">Evolución de puestos en la plantilla oficial (RPT 2023–2026)</h2>
+                  <span class="context-chip" id="rpt-active-chip">Todo el INE · Ocupados</span>
+                  <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+                </div>
+                <p class="card-desc">Combina Funcionarios (PF) y Personal Laboral (PL) para separar crecimiento real de la funcionarización M1 → C1.</p>
+              </div>
+            </div>
+            <div class="filter-banner" style="padding:10px 14px;margin-bottom:12px">
+              <div class="filter-banner-row">
+                <div class="filter-block">
+                  <span class="filter-block-lbl">Ámbito territorial</span>
+                  <div class="pill-group" id="rpt-scope-pills">
+                    <button class="pill-btn active" data-scope="all">Todo el INE</button>
+                    <button class="pill-btn" data-scope="delegaciones">Solo 52 Delegaciones</button>
+                    <button class="pill-btn" data-scope="sscc">Solo Sede Central (Madrid)</button>
+                  </div>
+                </div>
+                <div class="filter-block">
+                  <span class="filter-block-lbl">Métrica</span>
+                  <div class="pill-group" id="rpt-metric-pills">
+                    <button class="pill-btn active" data-metric="ocupados">Ocupados</button>
+                    <button class="pill-btn" data-metric="dotados">Dotados</button>
+                    <button class="pill-btn" data-metric="vacantes">Vacantes</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="chart-rpt-evol" class="chart-box-tall"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card inferred-card" data-ep="direct inferred">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">Reconversión estructural (2023 → 2026)</h2>
+                    <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Cálculo RPT PF+PL</span>
+                  </div>
+                  <p class="card-desc">La base operativa baja del 69,9 % al 62,5 % mientras A1+A2 sube del 19,2 % al 26,3 % (el ~4,8 % restante son dobles A2C1).</p>
+                </div>
+              </div>
+              <div id="chart-reconversion" class="chart-box"></div>
+            </div>
+
+            <div class="card" data-ep="direct">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">Funcionarización: C1 vs. Laborales M1 (Ocupados)</h2>
+                    <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+                  </div>
+                  <p class="card-desc">C1 sube (+548) pero Laborales M1 cae (−664). En nov-2026 entraron 90 nuevos C1 en el INE (91 total BOE, tras el corte de octubre).</p>
+                </div>
+              </div>
+              <div id="chart-c1-m1" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card" data-ep="direct">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">Altas reales en el INE por año (BOE 2012–2026)</h2>
+                    <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+                  </div>
+                  <p class="card-desc">Los 301 de junio 2026 son funcionarización (laborales M1 que pasan a C1 en su mismo puesto).</p>
+                </div>
+              </div>
+              <div id="chart-renov-anual" class="chart-box"></div>
+            </div>
+
+            <div class="card" data-ep="direct">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">Pirámide de edad real del INE (Enero 2020 → 2026)</h2>
+                    <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+                  </div>
+                  <p class="card-desc">En enero 2026, 1.956 de 2.902 personas tienen ≥50 años (924 tienen ≥60).</p>
+                </div>
+              </div>
+              <div id="chart-piramide" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="card" data-ep="direct inferred" style="margin-bottom:0">
+            <div class="card-head">
+              <div>
+                <div class="card-title-row">
+                  <h2 class="card-title">Radiografía actual de puestos RPT por Subgrupo (Octubre 2026)</h2>
+                  <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+                  <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Vacantes crónicas</span>
+                </div>
+                <p class="card-desc">Vacantes crónicas = puestos vacíos ≥4 de 5 trimestres. Nota: las 1.116 vacantes laborales M1 (52,1 %) son plazas en extinción o abiertas tras la funcionarización CRJ pendientes de amortización, no oferta convocable.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table id="tbl-rpt-snapshot">
+                <thead>
+                  <tr>
+                    <th>Subgrupo / Colectivo</th>
+                    <th class="num">Dotados</th>
+                    <th class="num">Ocupados</th>
+                    <th class="num">Vacantes</th>
+                    <th class="num">% Vacantes</th>
+                    <th class="num">Crónicas (≥4/5)</th>
+                    <th class="num">52 Delegaciones</th>
+                    <th class="num">Sede Central Madrid</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== TAB 2: OEP, PROMOCIÓN INTERNA Y SIMULADOR 2035 ==================== -->
+    <section id="tab-oep" class="tab-panel">
+      <div class="filter-banner">
+        <div class="filter-banner-head">
+          <div class="filter-banner-title">Selector de cuerpo (actualiza KPIs, gráficas y tabla histórica)</div>
+          <span class="active-context-pill" id="oep-active-pill">Viendo ahora: A1 — Estadísticos Superiores (0606)</span>
+        </div>
+        <div class="filter-banner-row">
+          <div class="pill-group" id="oep-body-pills">
+            <button class="pill-btn active" data-body="A1_CSEE">A1 — Estadísticos Superiores (0606)</button>
+            <button class="pill-btn" data-body="A2_CDEE">A2 — Diplomados en Estadística (0619)</button>
+            <button class="pill-btn" data-body="C1_EST">C1 — Administrativos de Estadística (1135N)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid-4" id="kpi-oep"></div>
+
+      <div class="grid-2">
+        <div class="card" data-ep="direct">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">OEP Autorizada vs. Nombramientos BOE (2012–2026)</h2>
+                <span class="context-chip oep-body-chip">A1 Estadísticos Superiores</span>
+                <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+              </div>
+              <p class="card-desc">Plazas aprobadas (Turno Libre vs. Promoción Interna) frente a nombramientos reales (plazo habitual 18–30 meses).</p>
+            </div>
+          </div>
+          <div id="chart-oep-vs-nomb" class="chart-box"></div>
+        </div>
+
+        <div class="card" data-ep="direct">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">Ciclo de Promoción Interna (2014–2026)</h2>
+                <span class="context-chip oep-body-chip">A1 Estadísticos Superiores</span>
+                <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+              </div>
+              <p class="card-desc" id="desc-ciclo-pi">Plazas ofertadas en Promoción Interna frente a aprobados reales en el BOE.</p>
+            </div>
+          </div>
+          <div id="chart-ciclo-pi" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="callout interp" id="callout-pi-ciclo" data-ep="direct inferred interp"></div>
+
+      <div class="callout" data-ep="direct inferred">
+        <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Test de absorción 2027–2028</span>
+        <strong>¿Bastan las OEP 2025 + 2026 ya aprobadas para tapar las vacantes actuales?</strong>
+        En <strong>A1</strong>, las 177 plazas en tránsito (~90 netas estimadas para el INE) suponen <strong>4,5× las 20 vacantes puras actuales</strong> (anticipando más RPT en Madrid o mayor cuota en otros ministerios). En cambio, en <strong>A2</strong>, las 173 plazas aprobadas (~105 netas estimadas para el INE tras desiertos PI y otros ministerios) <strong>solo cubren el 86 % de las 122 vacantes A2 ya abiertas hoy</strong>, sin contar nuevas bajas.
+        <strong>Cupo discapacidad (TL):</strong> <strong>98 plazas</strong> reservadas en 2020–2026 (28 A1 · 37 A2 · 33 C1, ~6,4 %) y <strong>38 en tránsito OEP 25–26</strong> (11 A1 · 12 A2 · 15 C1).
+      </div>
+
+      <div class="grid-2" id="grid-destinos-oep">
+        <div class="card" data-ep="direct">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">¿Dónde toman posesión? INE vs. Otros Ministerios</h2>
+                <span class="context-chip oep-body-chip">A1 Estadísticos Superiores</span>
+                <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+              </div>
+              <p class="card-desc">Primer destino auditado en el BOE (Sede Central Madrid, 52 Delegaciones u Otros Ministerios).</p>
+            </div>
+          </div>
+          <div id="chart-destinos-bloque" class="chart-box"></div>
+        </div>
+
+        <div class="card" id="card-otros-min" data-ep="direct">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title" id="title-otros-min">Otros Ministerios que absorben este cuerpo (2019–2026)</h2>
+                <span class="context-chip oep-body-chip">A1 Estadísticos Superiores</span>
+                <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+              </div>
+              <p class="card-desc" id="desc-otros-min">Nombramientos BOE fuera del INE entre 2019 y 2026, por organismo de destino.</p>
+            </div>
+          </div>
+          <div id="chart-otros-min" class="chart-box"></div>
+        </div>
+      </div>
+
+      <!-- ACORDEÓN TABLA ANUAL OEP -->
+      <details class="fold-card" data-ep="direct">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> <span id="title-tbl-oep">Tabla anual completa (2012–2026) — A1 Estadísticos Superiores</span> <span class="context-chip oep-body-chip">A1 Estadísticos Superiores</span></span>
+          <span class="fold-hint">15 años BOE · pulsar para ver</span>
+        </summary>
+        <div class="fold-body">
+          <div class="table-wrap">
+            <table id="tbl-oep-detail">
+              <thead>
+                <tr>
+                  <th>Año</th>
+                  <th class="num">OEP TL</th>
+                  <th class="num">OEP PI</th>
+                  <th class="num">OEP Estab.</th>
+                  <th class="num">Total OEP</th>
+                  <th class="num">Nomb. TL</th>
+                  <th class="num">Nomb. PI</th>
+                  <th class="num">CRJ / Estab.</th>
+                  <th class="num">Total Nomb.</th>
+                  <th class="num">INE Deleg.</th>
+                  <th class="num">INE Madrid</th>
+                  <th class="num">Otros Min.</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <!-- SIMULADOR OEP 2027-2035 (INTEGRADO AQUÍ JUNTO A LAS OEP) -->
+      <div class="card interp-card" data-ep="interp" style="margin-top:6px">
+        <div class="card-head" style="margin-bottom:8px">
+          <div>
+            <div class="card-title-row">
+              <h2 class="card-title">Simulador de futuras OEP 2027–2035 (A1 y A2 · 300 trayectorias)</h2>
+              <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
+            </div>
+            <p class="card-desc">Cruza la ola de jubilaciones con el crecimiento del PIB, el ciclo político-fiscal y la cobertura de vacantes (descontando el tránsito OEP 25–26). <strong>¿Y C1 Estadística?</strong> Al depender de la funcionarización M1→C1 y la externalización de campo, no sigue una fórmula mecánica fija, pero cuenta con <strong>223 plazas aprobadas (OEP 25–26)</strong> y concentra junto a M1 el <strong>~80 % de las bajas a 10 años</strong>.</p>
+          </div>
+        </div>
+
+        <div class="grid-sim">
+          <aside class="sim-panel" data-ep="interp">
+            <div class="scenario-btns">
+              <button class="scen-btn" data-scen="austeridad_crisis">Austeridad (Recorte)</button>
+              <button class="scen-btn" data-scen="contencion_moderada">Contención (2015–17)</button>
+              <button class="scen-btn active" data-scen="base">Escenario Central</button>
+              <button class="scen-btn" data-scen="expansivo">Impulso vacantes</button>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>1. Crecimiento PIB España</span>
+                <span class="slider-val" id="val-pib">+2,2 %</span>
+              </div>
+              <input type="range" id="sl-pib" min="-1.5" max="3.5" step="0.1" value="2.2" />
+              <div class="slider-help">Actual 25–26: +2,6 % · Prev. BdE 27: +2,2 %.</div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>2. Clima político-fiscal</span>
+                <span class="slider-val" id="val-ciclo">Incierto</span>
+              </div>
+              <select id="sel-politica" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:6px 8px">
+                <option value="continuidad">Continuidad expansiva (~110–120 %)</option>
+                <option value="contencion">Contención moderada (~85–95 %)</option>
+                <option value="austeridad">Austeridad dura (~35–55 %)</option>
+                <option value="mixto_incierto" selected>Incierto (mezcla de escenarios)</option>
+              </select>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>3. Cobertura vacantes netas</span>
+                <span class="slider-val" id="val-absvac">50 %</span>
+              </div>
+              <input type="range" id="sl-absvac" min="0" max="100" step="10" value="50" />
+            </div>
+
+            <details class="adv-details">
+              <summary>⚙️ Ajustes avanzados del modelo (6)</summary>
+              <div class="slider-group">
+                <div class="slider-head"><span>Año cambio ciclo</span><span class="slider-val" id="val-anio-giro">2028</span></div>
+                <select id="sel-anio-giro" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:5px 8px">
+                  <option value="2027">Desde 2027</option>
+                  <option value="2028" selected>Desde 2028</option>
+                  <option value="2029">Desde 2029</option>
+                </select>
+              </div>
+              <div class="slider-group">
+                <div class="slider-head"><span>Reglas Fiscales UE</span><span class="slider-val" id="val-ue">Senda UE</span></div>
+                <select id="sel-ue" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:5px 8px">
+                  <option value="holgado">Holgado (sin recorte)</option>
+                  <option value="senda" selected>Senda fiscal UE actual</option>
+                  <option value="pde">Ajuste estricto déficit (−18 %)</option>
+                </select>
+              </div>
+              <div class="slider-group">
+                <div class="slider-head"><span>Reposición base PGE</span><span class="slider-val" id="val-repos">120 %</span></div>
+                <input type="range" id="sl-repos" min="50" max="135" step="5" value="120" />
+              </div>
+              <div class="slider-group">
+                <div class="slider-head"><span>Edad media jubilación</span><span class="slider-val" id="val-edad">65,0 años</span></div>
+                <input type="range" id="sl-edad" min="63" max="67" step="0.5" value="65" />
+              </div>
+              <div class="slider-group">
+                <div class="slider-head"><span>% Prom. Interna (A1 / A2)</span><span class="slider-val" id="val-pi">25 % / 14 %</span></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <input type="range" id="sl-pia1" min="10" max="40" step="1" value="25" />
+                  <input type="range" id="sl-pia2" min="5" max="30" step="1" value="14" />
+                </div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-head"><span>Volatilidad</span><span class="slider-val" id="val-vol">Media</span></div>
+                <input type="range" id="sl-vol" min="1" max="3" step="1" value="2" />
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;font-weight:600;cursor:pointer">
+                <input type="checkbox" id="chk-cascada" checked />
+                Incluir cascada A2 → A1
+              </label>
+            </details>
+          </aside>
+
+          <div>
+            <div class="callout interp" id="sim-live-summary" data-ep="interp" style="margin-bottom:14px"></div>
+            <div class="kpi-grid-3" id="kpi-sim"></div>
+
+            <div class="grid-2">
+              <div class="card" data-ep="direct interp">
+                <div class="card-head">
+                  <div>
+                    <div class="card-title-row">
+                      <h2 class="card-title">A1 Estadísticos — Escenarios 2014–2035</h2>
+                      <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="chart-sim-a1" class="chart-box"></div>
+              </div>
+
+              <div class="card" data-ep="direct interp">
+                <div class="card-head">
+                  <div>
+                    <div class="card-title-row">
+                      <h2 class="card-title">A2 Diplomados — Escenarios 2014–2035</h2>
+                      <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="chart-sim-a2" class="chart-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACORDEÓN HISTÓRICO PIB Y TABLA PROYECTADA -->
+      <details class="fold-card" data-ep="direct interp">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Evidencia histórica PIB España vs. OEP (2012–2026) y tabla proyectada 2027–2035</span>
+          <span class="fold-hint">Gráfica histórica + tabla anual</span>
+        </summary>
+        <div class="fold-body">
+          <div class="card" data-ep="direct interp">
+            <div class="card-head">
+              <div>
+                <div class="card-title-row">
+                  <h2 class="card-title">Historia (2012–2026): Crecimiento del PIB España y Plazas OEP (A1+A2)</h2>
+                  <span class="ep-badge ep-direct"><span class="ep-dot"></span>BOE + INE (PIB 26 est. BdE)</span>
+                </div>
+                <p class="card-desc">Barras (eje izq.) = plazas OEP de A1+A2 · Línea roja (eje der.) = PIB real España (%) · Bandas = tasa de reposición PGE.</p>
+              </div>
+            </div>
+            <div id="chart-macro-hist" class="chart-box"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="tbl-sim">
+              <thead>
+                <tr>
+                  <th>Año OEP</th>
+                  <th class="num">Repos. efectiva</th>
+                  <th class="num">A1 Central (TL+PI)</th>
+                  <th class="num">A1 [Prud. – Fav.]</th>
+                  <th class="num">A2 Central (TL+PI)</th>
+                  <th class="num">A2 [Prud. – Fav.]</th>
+                  <th class="num">Bajas A1 / A2 (incl. cascada)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== TAB 3: SALARIOS Y MOVILIDAD ==================== -->
+    <section id="tab-carrera" class="tab-panel">
+      <div class="filter-banner" data-ep="direct interp">
+        <div class="filter-banner-head">
+          <div class="filter-banner-title">Modo de cálculo retributivo (actualiza los KPIs y gráficas salariales)</div>
+          <span class="active-context-pill" id="sal-prod-pill">Viendo: Solo tablas oficiales (sin productividad)</span>
+        </div>
+        <div class="filter-banner-row" style="justify-content:space-between">
+          <div class="pill-group" id="sal-prod-pills">
+            <button class="pill-btn active" data-prod="sin">Solo tablas oficiales (sin productividad)</button>
+            <button class="pill-btn" data-prod="con">+ Con productividad estimada (Art. 15 INE)</button>
+          </div>
+          <span style="font-size:0.78rem;color:var(--ink-muted);max-width:640px">
+            <strong>Transparencia:</strong> la productividad individual no es pública. El modo estimado pondera la bolsa oficial del <strong>Art. 15 del INE (3,96 M€/año, Programa 923C)</strong> por peso retributivo (≈ +3.100 € A1 N26 · +1.650 € A2 N22 · +1.250 € A2 N20 · +950 € C1 N16; congelada en prórrogas 24–26).
+          </span>
+        </div>
+      </div>
+
+      <div class="kpi-grid-4" id="kpi-salarios-hist"></div>
+
+      <div class="grid-2">
+        <div class="card" data-ep="direct inferred interp">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">Evolución salarial bruta anual: A1, A2 y C1 (2010–2026)</h2>
+                <span class="context-chip" id="sal-evol-chip">Sin productividad</span>
+                <span class="ep-badge ep-inferred" id="sal-evol-badge"><span class="ep-dot"></span>Hacienda + BOE</span>
+              </div>
+              <p class="card-desc">Bruto anual en € (14 pagas, 0 trienios; CE reales BOE 2019–2026 y retropolación Hacienda 2010–2018). C1 sube de N15 → N16 en 2024.</p>
+            </div>
+          </div>
+          <div id="chart-sal-evol" class="chart-box"></div>
+        </div>
+
+        <div class="card inferred-card" data-ep="inferred interp">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">Poder adquisitivo real (A1, A2 y C1) vs. IPC y Vivienda</h2>
+                <span class="context-chip" id="sal-base-chip">Base 100 = 2010</span>
+                <span class="ep-badge ep-inferred" id="sal-real-badge"><span class="ep-dot"></span>Cálculo real</span>
+              </div>
+              <p class="card-desc">Capacidad de compra real de los 3 cuerpos frente al IPC general y la Vivienda (IPV España, INE; 2026 estimado).</p>
+            </div>
+            <div class="pill-group" id="sal-base-pills">
+              <button class="pill-btn active" data-base="2010">Base 100 = 2010</button>
+              <button class="pill-btn" data-base="2015">Base 100 = 2015 (vivienda)</button>
+            </div>
+          </div>
+          <div id="chart-sal-real" class="chart-box"></div>
+        </div>
+      </div>
+
+      <!-- TABLA DESGLOSE NÓMINA DE ENTRADA 2026 (ANUAL / 14 PAGAS / 12 PRORRATEADAS) -->
+      <details class="fold-card" data-ep="direct inferred interp">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Desglose práctico 2026: bruto anual, mensual (14 y 12 pagas) y variación desde 2010 <span class="context-chip" id="sal-tbl-chip">Sin productividad</span></span>
+          <span class="fold-hint">A1 · A2 Deleg. · A2 Madrid · C1</span>
+        </summary>
+        <div class="fold-body">
+          <div class="table-wrap">
+            <table id="tbl-sal-2026">
+              <thead>
+                <tr>
+                  <th>Cuerpo y puesto de entrada (0 trienios)</th>
+                  <th class="num">Bruto anual 2026</th>
+                  <th class="num">Mes (÷14 pagas)</th>
+                  <th class="num">Mes (÷12 prorr.)</th>
+                  <th class="num">Bruto 2010</th>
+                  <th class="num">Real vs. IPC (10–26)</th>
+                  <th class="num">Real vs. Vivienda (15–26)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="card-desc" style="margin-top:8px">Nota: las pagas extra de junio y diciembre en la AGE tienen sueldo base reducido respecto a una mensualidad ordinaria; las columnas ÷14 y ÷12 sirven como referencia rápida del bruto mensual medio (sin trienios ni retenciones IRPF).</p>
+        </div>
+      </details>
+
+      <!-- BLOQUE: REALIDAD INTERNA DEL INE + ASCENSOR DE DOBLES ADSCRIPCIONES -->
+      <div class="card" data-ep="direct inferred interp">
+        <div class="card-head">
+          <div>
+            <div class="card-title-row">
+              <h2 class="card-title">Realidad interna del INE: lo que no sale en una tabla básica de sueldos (A1, A2 y C1)</h2>
+              <span class="ep-badge ep-inferred"><span class="ep-dot"></span>RPT + Concursos + Contexto</span>
+            </div>
+            <p class="card-desc">Cuatro claves verificadas (concursos con saldo neto 0, carrera en puestos dobles A1A2/A2C1, teletrabajo y efecto fiscal neto) que explican las decisiones reales de la plantilla.</p>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:0">
+          <div class="callout" style="margin:0">
+            <strong>1. Saldo neto 0 Madrid ↔ Provincias en concursos estadísticos (2022–2025):</strong>
+            En 4 años de concursos, el trasvase neto de los cuerpos estadísticos A1 y A2 entre Madrid y Delegaciones ha sido <strong>exactamente 0</strong> (A1: +37/−37 SSCC, 0/0 Deleg.; A2: +34/−34 SSCC, +40/−40 Deleg.), y el <strong>~80 % de las adjudicaciones fueron consolidaciones en el mismo puesto</strong>. El saldo positivo global de Delegaciones (+26) procede de cuerpos generales/TIC de otros ministerios. Además, concursar exige 2 años y abundan las comisiones de servicio.
+          </div>
+          <div class="callout" style="margin:0">
+            <strong>2. El verdadero ascensor interno: puestos dobles A1A2 y A2C1:</strong>
+            En Madrid el 65,1 % de los A2 puros son N20, pero existen <strong>190 puestos dobles A1A2</strong> (88,9 % en N26, solo 5,8 % vacantes) donde un A2 alcanza <strong>~41.901 € brutos</strong> (+13.162 € sobre N20 sin opositar a A1). Del mismo modo, en los <strong>91 puestos dobles A2C1 N22</strong> (47 Deleg. / 44 Madrid) un C1 alcanza <strong>~29.037–29.391 €</strong>, superando al A2 N20 de entrada en Madrid (28.739 €).
+          </div>
+          <div class="callout" style="margin:0">
+            <strong>3. Salto neto post-IRPF y realidad de C1 Estadística / CRJ:</strong>
+            La RPT Oct-2026 suma <strong>732 puestos C1 dotados en N16 y 155 en N18</strong> (692 C1 puros ocupados) más <strong>149 dobles A2C1 ocupados</strong>, combinando validación con campo (EPA, IPC, rutas). Pasar de C1 provincial (22.982 €) a A2 N20 Madrid (+5.757 € brutos) deja tras IRPF marginal (~30 %) y MUFACE apenas <strong>~+320 €/mes netos (12 meses)</strong>, inferior al diferencial de alquiler en Madrid.
+          </div>
+          <div class="callout" style="margin:0">
+            <strong>4. Teletrabajo, retención neta A2 (36 %) y productividad real:</strong>
+            En 2023–2026 entraron <strong>300 nuevos A2 en el INE</strong>, pero los ocupados A2 puros solo subieron en <strong>+108 (retención neta 36,0 %; 23,5 % en Delegaciones)</strong> por paso a A1 (vía Turno Libre y PI), paso a A1A2 y jubilaciones. El teletrabajo (hasta <strong>3 días/semana</strong> en puestos compatibles, más frecuente en SS.CC. Madrid que en campo provincial) y la variabilidad real de la productividad entre unidades pesan tanto como el nivel CD.
+          </div>
+        </div>
+      </div>
+
+      <!-- ACORDEÓN: FUGA 1ER DESTINO, TOP-15, CARRERA RPT Y VACANTES CRÓNICAS -->
+      <details class="fold-card" data-ep="direct inferred interp">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Análisis detallado: fuga 1er destino (Turno Libre puro), Top-15, carrera RPT y vacantes crónicas</span>
+          <span class="fold-hint">4 KPIs + 4 gráficas</span>
+        </summary>
+        <div class="fold-body">
+          <div class="kpi-grid-4" id="kpi-carrera"></div>
+
+          <div class="callout" id="callout-fuga-top15" data-ep="inferred"></div>
+
+          <div class="grid-2">
+            <div class="card inferred-card" data-ep="direct inferred">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">A1 (Turno Libre) — CE 1er destino (€) y cuota Top-15 (BOE 24–26)</h2>
+                    <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Top-15 TL</span>
+                  </div>
+                </div>
+              </div>
+              <div id="chart-sal-a1" class="chart-box"></div>
+            </div>
+
+            <div class="card inferred-card" data-ep="direct inferred">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">A2 (Turno Libre) — CE 1er destino (€) y cuota Top-15 (BOE 24–26)</h2>
+                    <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Top-15 TL</span>
+                  </div>
+                </div>
+              </div>
+              <div id="chart-sal-a2" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card inferred-card" data-ep="direct inferred">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">Carrera salarial RPT Oct 2026: Madrid vs. Delegaciones</h2>
+                    <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Cálculo RPT</span>
+                  </div>
+                  <p class="card-desc">Atención al efecto composición: en provincias el único A1 es el Delegado/a (N28–N29), mientras en Madrid promedian 189 técnicos N26 con jefaturas; los A2 ascendidos a N26 en Madrid pasan a A1A2.</p>
+                </div>
+              </div>
+              <div id="chart-carrera-rpt" class="chart-box"></div>
+            </div>
+
+            <div class="card inferred-card" data-ep="inferred">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">Vacantes crónicas (vacías ≥4 de 5 trimestres)</h2>
+                    <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Cálculo</span>
+                  </div>
+                </div>
+              </div>
+              <div id="chart-vac-cronicas" class="chart-box"></div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== TAB 4: MAPA DE DELEGACIONES ==================== -->
+    <section id="tab-delegaciones" class="tab-panel">
+      <div class="filter-banner">
+        <div class="filter-banner-head">
+          <div class="filter-banner-title">Controles del Mapa y Comparador</div>
+          <span class="active-context-pill" id="del-active-pill">Viendo ahora: A2 (puro) · Vacantes actuales</span>
+        </div>
+        <div class="filter-banner-row">
+          <div class="filter-block">
+            <span class="filter-block-lbl">1. Colectivo / subgrupo</span>
+            <div class="pill-group" id="del-group-pills">
+              <button class="pill-btn active" data-grp="A2">A2 (puro)</button>
+              <button class="pill-btn" data-grp="A1">A1 (puro)</button>
+              <button class="pill-btn" data-grp="A1A2">A1A2 (doble)</button>
+              <button class="pill-btn" data-grp="C1">C1 (puro)</button>
+              <button class="pill-btn" data-grp="C1_mas_M1">C1 + Lab. M1</button>
+              <button class="pill-btn" data-grp="pf_total">Total Func.</button>
+            </div>
+          </div>
+
+          <div class="filter-block">
+            <span class="filter-block-lbl">2. Métrica que colorea el mapa</span>
+            <select id="del-metric-sel" class="select-ctrl">
+              <option value="vacantes">Vacantes actuales (nº puestos Oct 2026)</option>
+              <option value="pct_vac">% de puestos vacantes (Oct 2026)</option>
+              <option value="dotados">Puestos dotados totales (Oct 2026)</option>
+              <option value="ocupados">Puestos ocupados (Oct 2026)</option>
+              <option value="delta">Cambio de puestos (2023 → 2026)</option>
+              <option value="nomb">Nuevos ingresos BOE (2020–2026)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout" data-ep="direct inferred">
+        <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Radiografía provincial</span>
+        <strong>Mapa real de disponibilidad territorial (Oct 2026):</strong>
+        En <strong>A2</strong>, exactamente <strong>26 de las 52 Delegaciones (50 %) tienen 0 vacantes hoy</strong> —incluyendo Canarias, Extremadura, La Rioja, Cantabria y Melilla completas— y <strong>16 provincias (30,8 %)</strong> no han recibido ni un solo ingreso A2 por BOE en 7 años (2020–2026).
+        En <strong>A1</strong>, <strong>48 delegaciones tienen una única plaza</strong> (el Delegado/a Provincial N28–N29, <strong>0 vacantes</strong> en toda España) y <strong>4 no tienen ninguna</strong> (Burgos, Ceuta, Lleida y Melilla).
+      </div>
+
+      <div class="grid-asymm">
+        <div class="card" data-ep="direct">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">Mapa de las 52 Delegaciones Provinciales</h2>
+                <span class="context-chip" id="map-context-chip">A2 (puro) · Vacantes</span>
+                <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+              </div>
+              <p class="card-desc">Círculo más grande = más puestos · Color más intenso = mayor valor. <strong>0/52 delegaciones</strong> tienen &gt;1 A1 puro. Pulsa una provincia para ver su ficha.</p>
+            </div>
+          </div>
+          <div id="chart-mapa-espana" class="chart-box-tall"></div>
+        </div>
+
+        <div class="card" id="del-detail-card" data-ep="direct">
+          <div class="detail-header">
+            <div style="width:100%">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                <select id="det-unit-sel" class="select-ctrl" style="flex:1;min-width:160px" aria-label="Elegir provincia o sede central"></select>
+                <button id="btn-goto-sscc" class="action-btn" type="button">🏛️ Sede Central Madrid</button>
+              </div>
+              <div class="card-title-row">
+                <h2 class="card-title" id="det-nombre">Servicios Centrales (Madrid)</h2>
+                <span class="ep-badge ep-direct"><span class="ep-dot"></span>Dato directo</span>
+              </div>
+              <p class="card-desc" id="det-sub">Usa el desplegable superior, el mapa o la tabla inferior para cambiar de provincia.</p>
+            </div>
+          </div>
+          <div class="mini-kpis" id="det-kpis"></div>
+          <div id="det-benchmark" class="det-benchmark"></div>
+          <div id="chart-det-evol" class="chart-box-sm"></div>
+          <div id="det-concursos" style="font-size:0.8rem;color:var(--ink-muted);margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- ACORDEÓN 1: COMPARADOR + PUERTA GIRATORIA -->
+      <details class="fold-card" data-ep="direct inferred">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Comparador directo entre 4 unidades (2023–2026) y Top 10 rotación de entrada A2</span>
+          <span class="fold-hint">2 gráficas comparativas</span>
+        </summary>
+        <div class="fold-body">
+          <div class="grid-2" style="margin-bottom:0">
+            <div class="card" data-ep="direct">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">Comparador directo (2023–2026)</h2>
+                    <span class="context-chip" id="cmp-context-chip">A2 (puro)</span>
+                  </div>
+                </div>
+                <div class="controls-bar" style="margin:0">
+                  <select id="cmp-1" class="select-ctrl"></select>
+                  <select id="cmp-2" class="select-ctrl"></select>
+                  <select id="cmp-3" class="select-ctrl"></select>
+                  <select id="cmp-4" class="select-ctrl"></select>
+                  <select id="cmp-metric" class="select-ctrl">
+                    <option value="vacantes">Vacantes</option>
+                    <option value="ocupados">Ocupados</option>
+                    <option value="pct_vac">% Vacantes</option>
+                    <option value="dotados">Dotados</option>
+                  </select>
+                </div>
+              </div>
+              <div id="chart-comparador" class="chart-box-sm"></div>
+            </div>
+
+            <div class="card inferred-card" data-ep="inferred">
+              <div class="card-head">
+                <div>
+                  <div class="card-title-row">
+                    <h2 class="card-title">Top 10 Delegaciones "puerta giratoria" A2</h2>
+                    <span class="ep-badge ep-inferred"><span class="ep-dot"></span>BOE / RPT</span>
+                  </div>
+                  <p class="card-desc">Altas BOE A2 (2020–26) como % sobre dotación A2 actual (≥3 ingresos).</p>
+                </div>
+              </div>
+              <div id="chart-puerta-giratoria" class="chart-box-sm"></div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- ACORDEÓN 2: TABLA COMPLETA 52 DELEGACIONES + SSCC -->
+      <details class="fold-card" data-ep="direct">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Tabla completa: 52 Delegaciones Provinciales + Sede Central (Octubre 2026)</span>
+          <span class="fold-hint">53 unidades · ordenable y buscable</span>
+        </summary>
+        <div class="fold-body">
+          <div class="table-meta-bar">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <input id="del-search" class="input-ctrl" type="text" placeholder="Filtrar tabla por provincia o CCAA..." style="min-width:220px" />
+              <span class="table-count-pill" id="del-table-count">53 de 53 unidades</span>
+            </div>
+            <span style="font-size:0.79rem;color:var(--ink-soft)">Pulsa cualquier fila para abrir su ficha arriba · Pulsa un encabezado para ordenar.</span>
+          </div>
+          <div class="table-wrap">
+            <table id="tbl-delegaciones">
+              <thead>
+                <tr>
+                  <th data-sort="nombre" style="cursor:pointer">Unidad / Provincia ↕</th>
+                  <th data-sort="ccaa" style="cursor:pointer">CCAA ↕</th>
+                  <th class="num" data-sort="a1_dot" style="cursor:pointer">A1 Dot.(Vac) ↕</th>
+                  <th class="num" data-sort="a2_dot" style="cursor:pointer">A2 Dot.(Vac) ↕</th>
+                  <th class="num" data-sort="a2_pct" style="cursor:pointer">% Vac A2 ↕</th>
+                  <th class="num" data-sort="c1_dot" style="cursor:pointer">C1 Dot.(Vac) ↕</th>
+                  <th class="num" data-sort="m1_oc" style="cursor:pointer">Lab M1 Oc. ↕</th>
+                  <th class="num" data-sort="nomb_a1a2" style="cursor:pointer">Altas A1/A2 ↕</th>
+                  <th class="num" data-sort="nomb_c1" style="cursor:pointer">Altas C1 (+CRJ) ↕</th>
+                  <th class="num" data-sort="saldo_conc" style="cursor:pointer">Saldo Trasl. ↕</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== TAB 5: METODOLOGÍA Y FUENTES ==================== -->
+    <section id="tab-auditoria" class="tab-panel">
+      <div class="callout" data-ep="direct">
+        <strong>Transparencia, independencia, privacidad y contacto:</strong>
+        <strong>Observatorio INE</strong> es un proyecto independiente sin afiliación oficial con el Instituto Nacional de Estadística, elaborado con apoyo de inteligencia artificial a partir de fuentes públicas oficiales verificables (BOE, Portal de la Transparencia, BEPSAP/RCP, Hacienda e INE). No almacena datos personales ni cookies de seguimiento (usa conteo agregado anónimo sin cookies mediante GoatCounter para medir visitas).
+        ¿Detectas algún error o quieres aportar datos o mejoras? Escribe a <strong>observatorio.ine@gmail.com</strong>.
+      </div>
+
+      <div class="grid-3">
+        <div class="card" data-ep="direct" style="border-left:4px solid #10b981">
+          <div class="card-title-row" style="margin-bottom:6px">
+            <span class="ep-badge ep-direct"><span class="ep-dot"></span>Nivel 1 · Dato directo</span>
+          </div>
+          <p class="card-desc" style="color:var(--ink-muted);font-size:0.83rem">
+            Cifras extraídas 1:1 de registros oficiales primarios: BOE (OEP 2012–2026, 1.991 nombramientos, 230 adjudicaciones de concurso + 54 desiertas excluidas), 10 RPT PF + 11 RPT PL (2023–2026), microdatos BEPSAP 2020–2026, tablas retributivas de Hacienda e IPC/IPV/PIB del INE.
+          </p>
+        </div>
+
+        <div class="card" data-ep="inferred" style="border-left:4px solid #f59e0b">
+          <div class="card-title-row" style="margin-bottom:6px">
+            <span class="ep-badge ep-inferred"><span class="ep-dot"></span>Nivel 2 · Cálculo</span>
+          </div>
+          <p class="card-desc" style="color:var(--ink-muted);font-size:0.83rem">
+            Indicadores verificables cruzando fuentes: cobertura OEP→BOE (desfase 2 años), vacantes crónicas (≥4/5 trimestres), preferencia Top-15, poder adquisitivo real, ~117 A2 en puestos dobles y bajas 10 años post-CRJ.
+          </p>
+        </div>
+
+        <div class="card" data-ep="interp" style="border-left:4px solid #8b5cf6">
+          <div class="card-title-row" style="margin-bottom:6px">
+            <span class="ep-badge ep-interp"><span class="ep-dot"></span>Nivel 3 · Interpretación</span>
+          </div>
+          <p class="card-desc" style="color:var(--ink-muted);font-size:0.83rem">
+            Hipótesis analíticas y modelos sujetos a incertidumbre: simulador OEP 2027–2035, prorrateo de productividad Art. 15 INE, lectura de reconversión campo → datos y dinámica de movilidad interna.
+          </p>
+        </div>
+      </div>
+
+      <details class="fold-card" data-ep="direct inferred">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Controles de calidad, coherencia temporal y límites metodológicos</span>
+          <span class="fold-hint">6 controles documentados</span>
+        </summary>
+        <div class="fold-body">
+          <div class="table-wrap">
+            <table id="tbl-rectificaciones">
+              <thead>
+                <tr>
+                  <th>Control de calidad</th>
+                  <th>Riesgo o anomalía de origen</th>
+                  <th>Criterio verificado aplicado</th>
+                  <th>Por qué importa</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details class="fold-card" data-ep="direct">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Cortes RPT procesados (21 archivos) y serie BEPSAP (2024–2026)</span>
+          <span class="fold-hint">Transparencia + Función Pública</span>
+        </summary>
+        <div class="fold-body">
+          <div class="grid-2" style="margin-bottom:0">
+            <div class="table-wrap">
+              <table id="tbl-audit-rpt">
+                <thead>
+                  <tr>
+                    <th>Tipo</th>
+                    <th>Vigencia</th>
+                    <th>Fuente oficial</th>
+                    <th class="num">Dotados</th>
+                    <th class="num">Vacantes</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table id="tbl-audit-bepsap">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th class="num">A1 Carr.(Pr.)</th>
+                    <th class="num">A2 Carr.(Pr.)</th>
+                    <th class="num">C1 Carr.</th>
+                    <th class="num">M1 Fijo(Temp)</th>
+                    <th class="num">Total</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="fold-card" data-ep="direct">
+        <summary>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Catálogo completo de documentos BOE utilizados (2012–2026)</span>
+          <span class="fold-hint">51 documentos clicables al BOE</span>
+        </summary>
+        <div class="fold-body">
+          <div class="table-meta-bar">
+            <input id="audit-search" class="input-ctrl" type="text" placeholder="Filtrar por BOE-A-, cuerpo o título..." style="min-width:220px" />
+            <span class="table-count-pill" id="boe-table-count">51 de 51 documentos</span>
+          </div>
+          <div class="table-wrap">
+            <table id="tbl-audit-boe">
+              <thead>
+                <tr>
+                  <th>BOE ID</th>
+                  <th>Fecha</th>
+                  <th>Cuerpo</th>
+                  <th>Tipo</th>
+                  <th class="num">Registros</th>
+                  <th>Título oficial</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- MODAL GLOSARIO RÁPIDO -->
+  <div class="modal-backdrop" id="glossary-modal" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="glossary-title" style="margin:0;font-size:1.1rem">Glosario rápido de siglas y conceptos</h2>
+        <button class="modal-close" id="btn-close-glossary" type="button">Cerrar ✕</button>
+      </div>
+      <div class="glossary-grid">
+        <div class="glossary-item"><strong>A1 · A2 · C1 (Cuerpos estadísticos)</strong>A1 = Estadísticos Superiores (0606, Grado). A2 = Diplomados en Estadística (0619, Grado). C1 = Administrativos Esp. Estadística (1135N, Bachiller).</div>
+        <div class="glossary-item"><strong>Laborales M1 / 3G</strong>Personal con contrato laboral fijo del INE, históricamente encargado de entrevistas y trabajo de campo en provincias.</div>
+        <div class="glossary-item"><strong>RPT (PF y PL)</strong>Relación de Puestos de Trabajo: catálogo oficial de puestos presupuestados. PF = Personal Funcionario; PL = Personal Laboral.</div>
+        <div class="glossary-item"><strong>Dotados · Ocupados · Vacantes</strong>Dotados = puestos presupuestados. Ocupados = con persona titular. Vacantes = puestos libres. Amortizar = eliminar definitivamente una vacante.</div>
+        <div class="glossary-item"><strong>BEPSAP / RCP</strong>Registro Central de Personal de Función Pública. Cuenta personas reales en activo (frente a la RPT, que cuenta puestos).</div>
+        <div class="glossary-item"><strong>Funcionarización (CRJ)</strong>Cambio de Régimen Jurídico: laborales fijos (M1) que pasan a funcionarios C1 conservando su puesto y edad.</div>
+        <div class="glossary-item"><strong>OEP · TL · PI · Estab.</strong>OEP = plazas convocadas. TL = Turno Libre. PI = Promoción Interna. Estab. = estabilización de interinos.</div>
+        <div class="glossary-item"><strong>Sede Central (SSCC) vs. Delegaciones</strong>SSCC = Servicios Centrales del INE en Madrid. Delegaciones = las 52 oficinas provinciales (50 provincias + Ceuta y Melilla).</div>
+        <div class="glossary-item"><strong>Nivel CD y Complemento Específico (CE)</strong>Nivel CD (1 a 30) = categoría salarial fija del puesto (14 pagas). CE = plus fijo y público del puesto.</div>
+        <div class="glossary-item"><strong>Productividad (Art. 15 INE)</strong>Plus variable no público por puesto. El modo estimado pondera la bolsa presupuestaria oficial del INE (3,96 M€/año).</div>
+        <div class="glossary-item"><strong>Doble adscripción (A1A2, A2C1)</strong>Puestos en la RPT que pueden ser cubiertos indistintamente por cualquiera de los dos subgrupos indicados.</div>
+        <div class="glossary-item"><strong>IPC e IPV (INE)</strong>IPC = inflación general de precios. IPV = Índice de Precios de Vivienda (compra de vivienda libre).</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <strong>Observatorio INE</strong> · Proyecto independiente (no oficial del INE) elaborado con apoyo de IA sobre datos públicos oficiales · Sin cookies de seguimiento ni datos personales · Aportaciones y correcciones: <strong>observatorio.ine@gmail.com</strong>
+  </footer>
+
+  <script src="app.js"></script>
+  <script data-goatcounter="https://obervatorio-ine.goatcounter.com/count" async src="https://gc.zgo.at/count.js" referrerpolicy="no-referrer"></script>
+</body>
+</html>
