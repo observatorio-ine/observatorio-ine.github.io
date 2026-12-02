@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js https://gc.zgo.at/count.js; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://obervatorio-ine.goatcounter.com; connect-src https://obervatorio-ine.goatcounter.com; base-uri 'none'; form-action 'none';" />
   <title>Observatorio INE — Plantilla, Salarios y OEP</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='800' fill='%2360a5fa'%3EINE%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261202s" />
+  <link rel="stylesheet" href="styles.css?v=20261202c1" />
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="data/dataset.js"></script>
 </head>
@@ -411,10 +411,10 @@
         <div class="card-head" style="margin-bottom:8px">
           <div>
             <div class="card-title-row">
-              <h2 class="card-title">Simulador de futuras OEP 2027–2035 (A1 y A2 · 300 trayectorias)</h2>
+              <h2 class="card-title">Simulador de futuras OEP 2027–2035 (A1, A2 y C1 · 300 trayectorias)</h2>
               <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
             </div>
-            <p class="card-desc">Modela <strong>4 escenarios estructurales descorrelacionados</strong> (planes de Función Pública, posible reducción/fusión de ministerios, giro IA/registros administrativos y blindaje territorial) combinables con <strong>4 subescenarios presupuestarios</strong> (de austeridad dura a holgura fiscal). <strong>¿Y C1 Estadística?</strong> Depende de la funcionarización M1→C1 y el modelo de campo, con <strong>223 plazas aprobadas (OEP 25–26)</strong> y el <strong>~80 % de las bajas a 10 años</strong> junto a M1.</p>
+            <p class="card-desc">Modela <strong>A1, A2 y C1 Estadística</strong> bajo <strong>4 escenarios estructurales descorrelacionados</strong> (inercia demográfica, fusión de ministerios, giro IA/registros y refuerzo de delegaciones) combinables con <strong>4 niveles presupuestarios</strong>. En <strong>C1</strong> incorpora además qué fracción de las jubilaciones de laborales M1 (698 bajas a 10 años) se reconvierte a plazas funcionarias frente a automatización o externalización.</p>
           </div>
         </div>
 
@@ -422,7 +422,7 @@
           <div class="sim-step-head">
             <span class="sim-step-num">1</span>
             <span class="sim-step-title">Elige qué modelo de futuro ocurre</span>
-            <span class="sim-step-sub">4 escenarios independientes que afectan de forma distinta a A1, A2, Ministerios y Delegaciones</span>
+            <span class="sim-step-sub">4 escenarios independientes que afectan de forma distinta a A1, A2, C1, Ministerios y Delegaciones</span>
           </div>
 
           <div class="scen-cards-grid">
@@ -431,8 +431,8 @@
                 <span class="scen-dot" style="background:#0f172a"></span>
                 <strong class="scen-card-title">Relevo demográfico</strong>
               </div>
-              <p class="scen-card-desc">Se cubren las jubilaciones del Baby Boom manteniendo el peso actual de otros ministerios (~39 % de A1).</p>
-              <span class="scen-card-tag">A1 y A2 equilibrados · Base</span>
+              <p class="scen-card-desc">Se cubren jubilaciones del Baby Boom manteniendo el peso actual de Ministerios y reconvirtiendo ~34 % de bajas M1 a C1.</p>
+              <span class="scen-card-tag">A1, A2 y C1 equilibrados · Base</span>
             </button>
 
             <button class="scen-btn scen-card" data-scen="compactacion_min" type="button">
@@ -440,8 +440,8 @@
                 <span class="scen-dot" style="background:#dc2626"></span>
                 <strong class="scen-card-title">Fusión de Ministerios</strong>
               </div>
-              <p class="scen-card-desc">Reducción de carteras (22 → 14): se reasigna personal de subsecretarías y se frena 2–3 años la OEP externa.</p>
-              <span class="scen-card-tag tag-red">Golpea mucho más a A1</span>
+              <p class="scen-card-desc">Reducción de carteras (22 → 14): reasigna personal externo y frena 2–3 años A1; C1 (98 % en el INE) apenas se ve afectado.</p>
+              <span class="scen-card-tag tag-red">Golpea a A1 · C1 casi inmune</span>
             </button>
 
             <button class="scen-btn scen-card" data-scen="ia_dato_federado" type="button">
@@ -449,8 +449,8 @@
                 <span class="scen-dot" style="background:#7c3aed"></span>
                 <strong class="scen-card-title">Giro IA y Oficinas del Dato</strong>
               </div>
-              <p class="scen-card-desc">Los ministerios amplían equipos A1 de ciencia de datos; registros administrativos e IA automatizan tareas A2.</p>
-              <span class="scen-card-tag tag-violet">A1 ↑ sostenido · A2 ↓</span>
+              <p class="scen-card-desc">Los ministerios amplían perfiles A1 de datos; registros administrativos e IA automatizan encuestas y reducen A2 y C1.</p>
+              <span class="scen-card-tag tag-violet">A1 ↑ sostenido · A2 y C1 ↓</span>
             </button>
 
             <button class="scen-btn scen-card" data-scen="red_territorial" type="button">
@@ -458,8 +458,8 @@
                 <span class="scen-dot" style="background:#059669"></span>
                 <strong class="scen-card-title">Refuerzo de Delegaciones INE</strong>
               </div>
-              <p class="scen-card-desc">Freno en otros ministerios; el INE prioriza cubrir sus 122 vacantes provinciales A2 y el ascenso interno C1→A2→A1.</p>
-              <span class="scen-card-tag tag-green">A2 ↑ temprano · Más Prom. Int.</span>
+              <p class="scen-card-desc">Freno en ministerios; el INE prioriza vacantes provinciales A2 y C1 (reconvirtiendo ~50 % de bajas M1) y el ascenso C1→A2→A1.</p>
+              <span class="scen-card-tag tag-green">A2 y C1 ↑ en Delegaciones</span>
             </button>
           </div>
 
@@ -573,7 +573,7 @@
         </div>
 
         <div class="callout interp" id="sim-live-summary" data-ep="interp" style="margin-bottom:14px"></div>
-        <div class="kpi-grid-3" id="kpi-sim"></div>
+        <div class="kpi-grid-4" id="kpi-sim"></div>
 
         <div class="grid-2">
           <div class="card" data-ep="direct interp">
@@ -599,6 +599,19 @@
             </div>
             <div id="chart-sim-a2" class="chart-box"></div>
           </div>
+        </div>
+
+        <div class="card" data-ep="direct interp" style="margin-top:14px">
+          <div class="card-head">
+            <div>
+              <div class="card-title-row">
+                <h2 class="card-title">C1 Administrativos Estadística — Escenarios 2014–2035</h2>
+                <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección (incl. reconversión M1→C1)</span>
+              </div>
+              <p class="card-desc">El 98,3 % de C1 trabaja en el INE (95,8 % en Delegaciones). Su evolución depende sobre todo de cuántas bajas de laborales M1 se reconvierten a C1 frente a la automatización con registros e IA.</p>
+            </div>
+          </div>
+          <div id="chart-sim-c1" class="chart-box"></div>
         </div>
       </div>
 
@@ -632,7 +645,9 @@
                   <th class="num">A1 [Prud. – Fav.]</th>
                   <th class="num">A2 Central (TL+PI)</th>
                   <th class="num">A2 [Prud. – Fav.]</th>
-                  <th class="num">Bajas A1 / A2 (incl. cascada)</th>
+                  <th class="num">C1 Central (TL+PI)</th>
+                  <th class="num">C1 [Prud. – Fav.]</th>
+                  <th class="num">Bajas A1 / A2 / C1</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -1169,7 +1184,7 @@
     <strong>Observatorio INE</strong> · Proyecto independiente (no oficial del INE) elaborado con apoyo de IA sobre datos públicos oficiales · Sin cookies de seguimiento ni datos personales · Aportaciones y correcciones: <strong>observatorio.ine@gmail.com</strong>
   </footer>
 
-  <script src="app.js?v=20261202s"></script>
+  <script src="app.js?v=20261202c1"></script>
   <script data-goatcounter="https://obervatorio-ine.goatcounter.com/count" async src="https://gc.zgo.at/count.js" referrerpolicy="no-referrer"></script>
 </body>
 </html>

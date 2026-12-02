@@ -1971,6 +1971,25 @@
     const totalJubA1 = bodyActiveA1 * (sb.A1_CSEE.jubilacion_10y_base_pct / 100) * 0.9 * ageFactor;
     const totalJubA2 = bodyActiveA2 * (sb.A2_CDEE.jubilacion_10y_base_pct / 100) * 0.9 * ageFactor;
 
+    // Base C1 Estadística + reconversión de jubilaciones laborales M1 (98,3 % dentro del INE)
+    const lastRpt = DATA.rpt_timeline[DATA.rpt_timeline.length - 1] || {};
+    const c1Ocup = (lastRpt.C1 && lastRpt.C1.ocupados) || 692;
+    const c1VacRaw = (lastRpt.C1 && lastRpt.C1.vacantes) || 199;
+    const jubSubArr = DM.jubilaciones_subgrupo_oct26 || [];
+    const jC1Obj = jubSubArr.find((x) => String(x.subgrupo).includes('C1')) || { jub_10y_oct26: 381 };
+    const jM1Obj = jubSubArr.find((x) => String(x.subgrupo).includes('M1')) || { jub_10y_oct26: 698 };
+    const totalJubC1 = jC1Obj.jub_10y_oct26 * 0.9 * ageFactor;
+    const totalJubM1 = jM1Obj.jub_10y_oct26 * 0.9 * ageFactor;
+    const c1Kpi = DATA.body_kpis.C1_EST || {};
+    const cobTlC1 = (c1Kpi.cobertura_tl_pct || 96.2) / 100;
+    const cobPiC1 = (c1Kpi.cobertura_pi_pct || 28.8) / 100;
+    const c1Oep2526 = (DATA.oep_vs_nombramientos.C1_EST || []).filter((x) => x.anio >= 2025);
+    const pipeC1Tl = c1Oep2526.reduce((s, x) => s + (x.oep_tl || 0), 0);
+    const pipeC1Pi = c1Oep2526.reduce((s, x) => s + (x.oep_pi || 0), 0);
+    const pipeC1Net = pipeC1Tl * cobTlC1 + pipeC1Pi * cobPiC1;
+    const netVacC1 = Math.max(0, c1VacRaw + 45 - pipeC1Net * 0.72);
+    const piShareC1 = 0.22;
+
     const baseWeights = sb.pesos_ola_babyboom_2027_2035.map((w, i) => Math.max(0.05, w.peso + (p.edadJub - 65) * 0.008 * (i - 4)));
     const wSum = baseWeights.reduce((a, b) => a + b, 0);
     const normWeights = baseWeights.map((w) => w / wSum);
@@ -1995,10 +2014,12 @@
     const years = sb.pesos_ola_babyboom_2027_2035.map((w) => w.anio);
     const simA1 = years.map(() => []);
     const simA2 = years.map(() => []);
+    const simC1 = years.map(() => []);
     const simReposEff = years.map(() => []);
     const simShareOtrosA1 = [];
     const cum5A1 = [];
     const cum5A2 = [];
+    const cum5C1 = [];
     const rng = mulberry32(20261201);
 
     for (let s = 0; s < N_SIM; s++) {
@@ -2011,6 +2032,7 @@
       const jubShock = 1 + randn(rng) * 0.06 * volScale;
       let s5A1 = 0;
       let s5A2 = 0;
+      let s5C1 = 0;
       let sumExtA1 = 0;
       let sumTotRawA1 = 0;
 
@@ -2147,29 +2169,65 @@
         const needExtA2 = Math.max(0, (jubA2Ext * minMultA2 * autoDampA2 + vegA2Ext) * reposEff + vacA2ExtAn + expA2Ext);
         const tlA2Raw = Math.max(7, needIneA2 + needExtA2 - redeployA2);
         const totA2 = Math.max(9, Math.round(tlA2Raw / Math.max(0.65, 1 - p.piShareA2 * 0.85)));
+        const piA2 = Math.round(totA2 * p.piShareA2);
+
+        // C1 Estadística (98,3 % en INE): bajas propias C1 + reconversión de jubilaciones laborales M1->C1 + cascada C1->A2
+        let m1ToC1Rate = 0.34;
+        let autoDampC1 = 1.0;
+        let vacScaleC1 = 1.0;
+        let vacSchedC1 = i < 5 ? 0.20 : 0;
+        if (p.arqMin === 'compactacion' && yr >= p.anioGiro) {
+          // Casi inmune al recorte de otros ministerios (solo 1,7 % externo), ligero ajuste de reconversión M1
+          m1ToC1Rate = 0.24;
+          vacScaleC1 = 0.60;
+        }
+        if (p.sesgoOrg === 'ia_registros') {
+          // Registros administrativos + IA automatizan encuestas de campo y frenan la reconversión M1->C1
+          m1ToC1Rate = 0.08;
+          autoDampC1 = 1.0 - 0.40 * techRamp;
+          vacScaleC1 = 0.25;
+        } else if (p.sesgoOrg === 'territorial_pi') {
+          // Prioridad Delegaciones: mayor reconversión M1->C1 y absorción temprana de vacantes provinciales
+          m1ToC1Rate = 0.50;
+          vacScaleC1 = 1.25;
+          vacSchedC1 = [0.30, 0.26, 0.20, 0.14, 0.10, 0, 0, 0, 0][i] || 0;
+        }
+        const jubC1An = totalJubC1 * peso * jubShock;
+        const m1ConvAn = totalJubM1 * peso * jubShock * m1ToC1Rate;
+        const vegC1An = c1Ocup * 0.025 * Math.min(1.0, reposEff) * autoDampC1;
+        const cascadaC1 = p.cascadaOn ? piA2 * Math.max(0.18, cobPiA2 * 2.0) * 0.70 : 0;
+        const vacC1An = netVacC1 * p.absVacBase * vacMult * vacSchedC1 * vacScaleC1;
+        const tlC1Raw = Math.max(8, (jubC1An * autoDampC1 + m1ConvAn + vegC1An) * reposEff + cascadaC1 * Math.min(1.0, reposEff) + vacC1An);
+        const totC1 = Math.max(10, Math.round(tlC1Raw / Math.max(0.72, 1 - piShareC1 * 0.80)));
 
         simA1[i].push(totA1);
         simA2[i].push(totA2);
+        simC1[i].push(totC1);
         if (i < 5) {
           s5A1 += totA1;
           s5A2 += totA2;
+          s5C1 += totC1;
         }
       }
       cum5A1.push(s5A1);
       cum5A2.push(s5A2);
+      cum5C1.push(s5C1);
       simShareOtrosA1.push(sumTotRawA1 > 0 ? (sumExtA1 / sumTotRawA1) * 100 : 0);
     }
 
     cum5A1.sort((a, b) => a - b);
     cum5A2.sort((a, b) => a - b);
+    cum5C1.sort((a, b) => a - b);
     simShareOtrosA1.sort((a, b) => a - b);
     const c5A1 = { p10: Math.round(quantile(cum5A1, 0.10)), p50: Math.round(quantile(cum5A1, 0.50)), p90: Math.round(quantile(cum5A1, 0.90)) };
     const c5A2 = { p10: Math.round(quantile(cum5A2, 0.10)), p50: Math.round(quantile(cum5A2, 0.50)), p90: Math.round(quantile(cum5A2, 0.90)) };
+    const c5C1 = { p10: Math.round(quantile(cum5C1, 0.10)), p50: Math.round(quantile(cum5C1, 0.50)), p90: Math.round(quantile(cum5C1, 0.90)) };
     const otrosShareA1 = Math.round(quantile(simShareOtrosA1, 0.50));
 
     const proj = years.map((yr, i) => {
       const a1s = simA1[i].slice().sort((a, b) => a - b);
       const a2s = simA2[i].slice().sort((a, b) => a - b);
+      const c1s = simC1[i].slice().sort((a, b) => a - b);
       const reps = simReposEff[i].slice().sort((a, b) => a - b);
       const a1p10 = Math.round(quantile(a1s, 0.10));
       const a1p50 = Math.round(quantile(a1s, 0.50));
@@ -2177,15 +2235,26 @@
       const a2p10 = Math.round(quantile(a2s, 0.10));
       const a2p50 = Math.round(quantile(a2s, 0.50));
       const a2p90 = Math.round(quantile(a2s, 0.90));
+      const c1p10 = Math.round(quantile(c1s, 0.10));
+      const c1p50 = Math.round(quantile(c1s, 0.50));
+      const c1p90 = Math.round(quantile(c1s, 0.90));
       const a1Pi = Math.round(a1p50 * p.piShareA1);
       const a2Pi = Math.round(a2p50 * p.piShareA2);
+      const c1Pi = Math.round(c1p50 * piShareC1);
       const jub1 = Math.round(totalJubA1 * normWeights[i]);
       const casc = p.cascadaOn ? Math.round(a1Pi * cobPiA1 * (sb.A2_CDEE.cascada_desde_a1_pi_pct / 100)) : 0;
       const jub2 = Math.round(totalJubA2 * normWeights[i]) + casc;
-      return { anio: yr, reposEffP50: Math.round(quantile(reps, 0.50)), a1p10, a1p50, a1p90, a1Tl: a1p50 - a1Pi, a1Pi, a2p10, a2p50, a2p90, a2Tl: a2p50 - a2Pi, a2Pi, jub1, jub2, casc };
+      const jubC1 = Math.round(totalJubC1 * normWeights[i]);
+      return {
+        anio: yr, reposEffP50: Math.round(quantile(reps, 0.50)),
+        a1p10, a1p50, a1p90, a1Tl: a1p50 - a1Pi, a1Pi,
+        a2p10, a2p50, a2p90, a2Tl: a2p50 - a2Pi, a2Pi,
+        c1p10, c1p50, c1p90, c1Tl: c1p50 - c1Pi, c1Pi,
+        jub1, jub2, jubC1, casc,
+      };
     });
 
-    return { proj, c5A1, c5A2, otrosShareA1 };
+    return { proj, c5A1, c5A2, c5C1, otrosShareA1 };
   }
 
   function runSimulator() {
@@ -2224,7 +2293,7 @@
     const stObj = STRUCT_SCENARIOS[activeStructKey] || STRUCT_SCENARIOS.relevo_plan;
     const subObj = FISCAL_SUBSCENARIOS[activeSubKey] || FISCAL_SUBSCENARIOS.central;
 
-    const { proj, c5A1, c5A2, otrosShareA1 } = computeSimulation(curParams);
+    const { proj, c5A1, c5A2, c5C1, otrosShareA1 } = computeSimulation(curParams);
     const compareOn = !!(chkCompareScen && chkCompareScen.checked);
     const overlaySims = {};
     if (compareOn) {
@@ -2237,32 +2306,39 @@
     const avg = (arr, fn) => Math.round(arr.reduce((s, r) => s + fn(r), 0) / arr.length);
     const histA1 = DATA.oep_vs_nombramientos.A1_CSEE.filter((x) => x.anio >= 2022);
     const histA2 = DATA.oep_vs_nombramientos.A2_CDEE.filter((x) => x.anio >= 2022);
+    const histC1 = DATA.oep_vs_nombramientos.C1_EST.filter((x) => x.anio >= 2022);
     const histAvgA1 = avg(histA1, (r) => r.oep_total);
     const histAvgA2 = avg(histA2, (r) => r.oep_total);
+    const histAvgC1 = avg(histC1, (r) => r.oep_total);
     const repAvg5 = avg(p5, (r) => r.reposEffP50);
-    const scenTitle = isCustomSim ? 'Personalizado' : `${stObj.lbl} · Subescenario ${subObj.lbl}`;
+    const scenTitle = isCustomSim ? 'Personalizado' : `${stObj.lbl} · Margen ${subObj.lbl}`;
 
     document.getElementById('sim-live-summary').innerHTML = `
       <strong>Escenario activo:</strong> ${esc(scenTitle)} ·
       Reposición efectiva media (2027–31): <strong>${repAvg5} %</strong> ·
-      Cuota est. <strong>Otros Ministerios en A1: ~${otrosShareA1} %</strong> (INE ~${100 - otrosShareA1} %; histórico 39 %).
+      Cuota est. <strong>Otros Ministerios en A1: ~${otrosShareA1} %</strong> (INE ~${100 - otrosShareA1} %; C1 ~98 % en el INE).
     `;
 
     document.getElementById('kpi-sim').innerHTML = `
       <div class="kpi-card c-a1" data-ep="interp">
         <div class="kpi-top"><div class="kpi-label">A1 medio anual 2027–2031 (P50)</div>${epBadge('interp', 'Proyección')}</div>
         <div class="kpi-val">~${Math.round(c5A1.p50 / 5)} <span style="font-size:0.82rem;color:var(--ink-soft)">plazas/año</span></div>
-        <div class="kpi-sub">Rango P10–P90: <strong>[${Math.round(c5A1.p10 / 5)} – ${Math.round(c5A1.p90 / 5)}]</strong> · TL ~${Math.round((c5A1.p50 / 5) * (1 - curParams.piShareA1))} · Media 22–26: ${histAvgA1}</div>
+        <div class="kpi-sub">P10–P90: <strong>[${Math.round(c5A1.p10 / 5)} – ${Math.round(c5A1.p90 / 5)}]</strong> · TL ~${Math.round((c5A1.p50 / 5) * (1 - curParams.piShareA1))} · Media 22–26: ${histAvgA1}</div>
       </div>
       <div class="kpi-card c-a2" data-ep="interp">
         <div class="kpi-top"><div class="kpi-label">A2 medio anual 2027–2031 (P50)</div>${epBadge('interp', 'Proyección')}</div>
         <div class="kpi-val">~${Math.round(c5A2.p50 / 5)} <span style="font-size:0.82rem;color:var(--ink-soft)">plazas/año</span></div>
-        <div class="kpi-sub">Rango P10–P90: <strong>[${Math.round(c5A2.p10 / 5)} – ${Math.round(c5A2.p90 / 5)}]</strong> · TL ~${Math.round((c5A2.p50 / 5) * (1 - curParams.piShareA2))} · Media 22–26: ${histAvgA2}</div>
+        <div class="kpi-sub">P10–P90: <strong>[${Math.round(c5A2.p10 / 5)} – ${Math.round(c5A2.p90 / 5)}]</strong> · TL ~${Math.round((c5A2.p50 / 5) * (1 - curParams.piShareA2))} · Media 22–26: ${histAvgA2}</div>
+      </div>
+      <div class="kpi-card c-c1" data-ep="interp">
+        <div class="kpi-top"><div class="kpi-label">C1 medio anual 2027–2031 (P50)</div>${epBadge('interp', 'Proyección')}</div>
+        <div class="kpi-val">~${Math.round(c5C1.p50 / 5)} <span style="font-size:0.82rem;color:var(--ink-soft)">plazas/año</span></div>
+        <div class="kpi-sub">P10–P90: <strong>[${Math.round(c5C1.p10 / 5)} – ${Math.round(c5C1.p90 / 5)}]</strong> · TL ~${Math.round((c5C1.p50 / 5) * 0.78)} · Media 22–26: ${histAvgC1}</div>
       </div>
       <div class="kpi-card c-alert" data-ep="interp">
         <div class="kpi-top"><div class="kpi-label">Jubilaciones est. 2027–2031 (5 años)</div>${epBadge('interp', 'Proyección')}</div>
-        <div class="kpi-val">${fmt(p5.reduce((s, r) => s + r.jub1, 0))} A1 · ${fmt(p5.reduce((s, r) => s + r.jub2, 0))} A2</div>
-        <div class="kpi-sub">Total cuerpo AGE (incl. cascada PI; la OEP depende además de ministerios, IA y vacantes)</div>
+        <div class="kpi-val" style="font-size:1.18rem">${fmt(p5.reduce((s, r) => s + r.jub1, 0))} A1 · ${fmt(p5.reduce((s, r) => s + r.jub2, 0))} A2 · ${fmt(p5.reduce((s, r) => s + r.jubC1, 0))} C1</div>
+        <div class="kpi-sub">Bajas directas por edad (en C1 se añade la reconversión parcial de bajas laborales M1)</div>
       </div>
     `;
 
@@ -2311,8 +2387,8 @@
               return `<strong>${lbl} (OEP Real BOE)</strong><br/>Total: <b>${h.oep_total}</b> (TL: ${h.oep_tl} · PI: ${h.oep_pi}${h.oep_estab ? ` · Estab.: ${h.oep_estab}` : ''})`;
             }
             const r = proj.find((x) => String(x.anio) + '*' === lbl);
-            const tl = bodyKey === 'A1_CSEE' ? r.a1Tl : r.a2Tl;
-            const pi = bodyKey === 'A1_CSEE' ? r.a1Pi : r.a2Pi;
+            const tl = bodyKey === 'A1_CSEE' ? r.a1Tl : (bodyKey === 'A2_CDEE' ? r.a2Tl : r.c1Tl);
+            const pi = bodyKey === 'A1_CSEE' ? r.a1Pi : (bodyKey === 'A2_CDEE' ? r.a2Pi : r.c1Pi);
             let html = `<strong>${r.anio} · ${esc(isCustomSim ? 'Personalizado' : stObj.short)} (${esc(subObj.lbl)})</strong><br/>
               P90 Favorable: <b>${r[p90Key]}</b> · <b>P50: ${r[p50Key]}</b> (TL ~${tl} · PI ~${pi}) · P10: <b>${r[p10Key]}</b>`;
             if (compareOn) {
@@ -2355,6 +2431,7 @@
 
     renderFanChart('chart-sim-a1', 'A1_CSEE', COLORS.A1, 'a1p10', 'a1p50', 'a1p90');
     renderFanChart('chart-sim-a2', 'A2_CDEE', COLORS.A2, 'a2p10', 'a2p50', 'a2p90');
+    renderFanChart('chart-sim-c1', 'C1_EST', COLORS.C1, 'c1p10', 'c1p50', 'c1p90');
 
     const sum5 = (fn) => p5.reduce((s, r) => s + fn(r), 0);
     document.querySelector('#tbl-sim tbody').innerHTML = proj.map((r) => `
@@ -2365,7 +2442,9 @@
         <td class="num">[${r.a1p10} – ${r.a1p90}]</td>
         <td class="num" style="color:var(--a2);font-weight:700">${r.a2p50} <span style="font-weight:400;color:var(--ink-soft);font-size:11px">(${r.a2Tl}+${r.a2Pi})</span></td>
         <td class="num">[${r.a2p10} – ${r.a2p90}]</td>
-        <td class="num">${r.jub1} / ${r.jub2}</td>
+        <td class="num" style="color:var(--c1);font-weight:700">${r.c1p50} <span style="font-weight:400;color:var(--ink-soft);font-size:11px">(${r.c1Tl}+${r.c1Pi})</span></td>
+        <td class="num">[${r.c1p10} – ${r.c1p90}]</td>
+        <td class="num">${r.jub1} / ${r.jub2} / ${r.jubC1}</td>
       </tr>
     `).join('') + `
       <tr class="summary-row">
@@ -2375,7 +2454,9 @@
         <td class="num">[${fmt(c5A1.p10)} – ${fmt(c5A1.p90)}]</td>
         <td class="num" style="color:var(--a2)">${fmt(c5A2.p50)} (~${Math.round(c5A2.p50 / 5)}/año)</td>
         <td class="num">[${fmt(c5A2.p10)} – ${fmt(c5A2.p90)}]</td>
-        <td class="num">${fmt(sum5((r) => r.jub1))} / ${fmt(sum5((r) => r.jub2))}</td>
+        <td class="num" style="color:var(--c1)">${fmt(c5C1.p50)} (~${Math.round(c5C1.p50 / 5)}/año)</td>
+        <td class="num">[${fmt(c5C1.p10)} – ${fmt(c5C1.p90)}]</td>
+        <td class="num">${fmt(sum5((r) => r.jub1))} / ${fmt(sum5((r) => r.jub2))} / ${fmt(sum5((r) => r.jubC1))}</td>
       </tr>
     `;
 
