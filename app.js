@@ -68,7 +68,33 @@
       }
       return NOOP_CHART;
     }
-    if (!charts[id]) charts[id] = echarts.init(el);
+    if (!charts[id]) {
+      const raw = echarts.init(el);
+      const origSetOption = raw.setOption.bind(raw);
+      raw.setOption = (opt, notMerge, lazyUpdate) => {
+        if (opt && typeof opt === 'object') {
+          if (opt.tooltip && typeof opt.tooltip === 'object' && !Array.isArray(opt.tooltip)) {
+            opt.tooltip.confine = true;
+          }
+          if (isNarrow() && opt.legend && typeof opt.legend === 'object' && !Array.isArray(opt.legend)) {
+            opt.legend.type = 'plain';
+            opt.legend.itemWidth = 11;
+            opt.legend.itemHeight = 8;
+            opt.legend.itemGap = 6;
+            opt.legend.textStyle = Object.assign({ fontSize: 9.5 }, opt.legend.textStyle || {});
+            const nItems = Array.isArray(opt.legend.data)
+              ? opt.legend.data.length
+              : (Array.isArray(opt.series) ? opt.series.filter((s) => s && s.name && !String(s.name).startsWith('_')).length : 3);
+            if (opt.grid && typeof opt.grid === 'object' && !Array.isArray(opt.grid)) {
+              const minBottom = nItems >= 5 ? 96 : (nItems >= 3 ? 76 : 60);
+              if ((opt.grid.bottom || 0) < minBottom) opt.grid.bottom = minBottom;
+            }
+          }
+        }
+        return origSetOption(opt, notMerge, lazyUpdate);
+      };
+      charts[id] = raw;
+    }
     return charts[id];
   }
   let lastNarrow = isNarrow();
@@ -289,10 +315,43 @@
   function renderSankeyFlujo() {
     const sk = DM.flujo_sankey_ine;
     const narrow = isNarrow();
+    const depthMap = {
+      'A1 Turno Libre (+2 Estab.)': 0,
+      'A1 Prom. Interna (desde A2)': 0,
+      'A2 Turno Libre (+8 Estab.)': 0,
+      'A2 Prom. Interna (casi desierta)': 0,
+      'C1 Oposición (TL+PI)': 0,
+      'C1 Funcionarización (M1→C1)': 0,
+      'A1 Estadísticos Superiores': 1,
+      'A2 Diplomados Estadística': 1,
+      'C1 Adm. Estadística': 1,
+      'INE Sede Central (Madrid)': 2,
+      'INE 52 Delegaciones': 2,
+      'Otros Ministerios / AEAT': 2,
+    };
+    const shortMap = {
+      'A1 Turno Libre (+2 Estab.)': 'A1 TL',
+      'A1 Prom. Interna (desde A2)': 'A1 PI',
+      'A2 Turno Libre (+8 Estab.)': 'A2 TL',
+      'A2 Prom. Interna (casi desierta)': 'A2 PI',
+      'C1 Oposición (TL+PI)': 'C1 Opos.',
+      'C1 Funcionarización (M1→C1)': 'C1 Func.',
+      'A1 Estadísticos Superiores': 'A1',
+      'A2 Diplomados Estadística': 'A2',
+      'C1 Adm. Estadística': 'C1',
+      'INE Sede Central (Madrid)': 'SS.CC.\nMadrid',
+      'INE 52 Delegaciones': '52 Deleg.',
+      'Otros Ministerios / AEAT': 'Otros Min.',
+    };
+    const nodesWithDepth = sk.nodes.map((n) => ({
+      ...n,
+      depth: depthMap[n.name] != null ? depthMap[n.name] : undefined,
+    }));
     getChart('chart-sankey-flujo').setOption({
       tooltip: {
         trigger: 'item',
-        triggerOn: 'mousemove',
+        triggerOn: 'mousemove|click',
+        confine: true,
         formatter: (p) => {
           if (p.dataType === 'edge') {
             return `<strong>${esc(p.data.source)} → ${esc(p.data.target)}</strong><br/>Nombramientos BOE (2020–26): <b>${fmt(p.data.value)}</b> plazas`;
@@ -302,23 +361,26 @@
       },
       series: [{
         type: 'sankey',
-        left: narrow ? 8 : 14,
-        right: narrow ? 132 : 220,
-        top: 14,
-        bottom: 16,
-        nodeWidth: narrow ? 13 : 18,
-        nodeGap: 14,
+        left: narrow ? 4 : 14,
+        right: narrow ? 96 : 220,
+        top: 12,
+        bottom: 14,
+        nodeWidth: narrow ? 10 : 18,
+        nodeGap: narrow ? 12 : 14,
         emphasis: { focus: 'adjacency' },
         lineStyle: { color: 'gradient', curveness: 0.45, opacity: 0.42 },
         label: {
           fontSize: narrow ? 9.5 : 11.5,
           fontWeight: 600,
           color: '#0f172a',
-          width: narrow ? 120 : 202,
+          width: narrow ? 86 : 202,
           overflow: 'break',
-          formatter: (p) => `${p.name} (${fmt(p.value)})`,
+          formatter: (p) => {
+            const lbl = narrow ? (shortMap[p.name] || p.name) : p.name;
+            return `${lbl} (${fmt(p.value)})`;
+          },
         },
-        data: sk.nodes,
+        data: nodesWithDepth,
         links: sk.links,
       }],
     }, true);
@@ -908,7 +970,7 @@
               silent: true,
               symbol: ['none', 'none'],
               lineStyle: { type: 'dashed', color: '#64748b', width: 1.5 },
-              label: { formatter: 'Base 100 (sin pérdida)', fontSize: 10, color: '#475569', position: 'insideEndTop', backgroundColor: 'rgba(255,255,255,0.88)', padding: [2, 4], borderRadius: 3 },
+              label: { formatter: 'Base 100 (sin pérdida)', fontSize: 10, color: '#475569', position: 'insideStartBottom', backgroundColor: 'rgba(255,255,255,0.9)', padding: [2, 4], borderRadius: 3 },
               data: [{ yAxis: 100 }],
             },
           },
@@ -953,12 +1015,34 @@
             },
           },
           legend: { bottom: 0, itemGap: 14 },
-          grid: { left: 12, right: narrowSal ? 76 : 165, top: 18, bottom: 48, containLabel: true },
-          xAxis: { type: 'value', max: 3200, name: '€/mes netos (12 m.)', nameTextStyle: { align: 'right' }, axisLabel: { fontSize: 10, formatter: (v) => fmt(v) + ' €' } },
+          grid: { left: narrowSal ? 6 : 12, right: narrowSal ? 56 : 165, top: 18, bottom: narrowSal ? 60 : 48, containLabel: true },
+          xAxis: {
+            type: 'value',
+            max: 3200,
+            splitNumber: narrowSal ? 3 : 5,
+            name: narrowSal ? '' : '€/mes netos (12 m.)',
+            nameTextStyle: { align: 'right' },
+            axisLabel: {
+              fontSize: narrowSal ? 9.5 : 10,
+              hideOverlap: true,
+              formatter: (v) => (narrowSal ? (v === 0 ? '0 €' : `${(v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',')}k €`) : fmt(v) + ' €'),
+            },
+          },
           yAxis: {
             type: 'category',
-            data: sortedAlq.map((x) => (narrowSal ? x.etiqueta.replace('Delegación ', 'Del. ').replace('Sede Central ', 'SS.CC. ') : x.etiqueta)),
-            axisLabel: { fontSize: narrowSal ? 9.5 : 11, fontWeight: 600 },
+            data: sortedAlq.map((x) => {
+              if (!narrowSal) return x.etiqueta;
+              const shortAlq = {
+                a1_mad: 'A1 N26\nMadrid',
+                a2_mad: 'A2 N20\nMadrid',
+                a2_bcn: 'A2 N22\nBCN/Bilb.',
+                a2_val: 'A2 N22\nValencia',
+                a2_int: 'A2 N22\nProv. Med.',
+                c1_int: 'C1 N16\nProv. Med.',
+              };
+              return shortAlq[x.id] || x.etiqueta;
+            }),
+            axisLabel: { fontSize: narrowSal ? 9.5 : 11, fontWeight: 600, lineHeight: 12 },
           },
           series: [
             {
@@ -999,7 +1083,7 @@
                   const r = sortedAlq[p.dataIndex];
                   const m = r[modeKey];
                   return narrowSal
-                    ? `Libre: ${fmt(m.renta_libre_12m)} €`
+                    ? `${fmt(m.renta_libre_12m)} €`
                     : `Libre: ${fmt(m.renta_libre_12m)} €/m (alquiler ${pct(m.esfuerzo_pct)})`;
                 },
               },
@@ -1526,8 +1610,8 @@
             Rotación de entrada: <b>${pct(r.rotacion_pct)}</b>`;
         },
       },
-      grid: { left: 12, right: narrow ? 58 : 92, top: 16, bottom: 26, containLabel: true },
-      xAxis: { type: 'value', axisLabel: { formatter: '{value} %', fontSize: 10 } },
+      grid: { left: 10, right: narrow ? 48 : 92, top: 16, bottom: 26, containLabel: true },
+      xAxis: { type: 'value', splitNumber: narrow ? 3 : 5, axisLabel: { formatter: '{value} %', fontSize: narrow ? 9.5 : 10, hideOverlap: true } },
       yAxis: { type: 'category', data: pg.map((x) => x.provincia), axisLabel: { fontSize: narrow ? 9.5 : 10.5 } },
       series: [{
         type: 'bar',
@@ -1665,12 +1749,13 @@
       ],
     });
 
+    const narrowDemo = isNarrow();
     const shortJubLbl = (s) => {
-      if (s.includes('M1')) return 'M1 Laboral\nFijo';
-      if (s.includes('C1')) return 'C1 Func.\n(+301 CRJ)';
+      if (s.includes('M1')) return narrowDemo ? 'M1\nLab.' : 'M1 Laboral\nFijo';
+      if (s.includes('C1')) return narrowDemo ? 'C1\nFunc.' : 'C1 Func.\n(+301 CRJ)';
       if (s.includes('C2')) return 'C2 + E1';
-      if (s.includes('A2')) return 'A2\n(Ene-26)';
-      return 'A1\n(Ene-26)';
+      if (s.includes('A2')) return narrowDemo ? 'A2' : 'A2\n(Ene-26)';
+      return narrowDemo ? 'A1' : 'A1\n(Ene-26)';
     };
     getChart('chart-jub-volumen').setOption({
       tooltip: {
@@ -1684,8 +1769,8 @@
             Jubilaciones 10 años: <b>~${fmt(r.jub_10y_oct26)}</b> (<b>${pct(r.peso_pct)}</b> del total)`;
         },
       },
-      grid: { left: 16, right: 18, top: 44, bottom: 38, containLabel: true },
-      xAxis: { type: 'category', data: jubSub.map((x) => shortJubLbl(x.subgrupo)), axisLabel: { fontSize: 10.5, interval: 0 } },
+      grid: { left: 12, right: 14, top: 44, bottom: 42, containLabel: true },
+      xAxis: { type: 'category', data: jubSub.map((x) => shortJubLbl(x.subgrupo)), axisLabel: { fontSize: narrowDemo ? 9.5 : 10.5, interval: 0 } },
       yAxis: { type: 'value', max: 820, name: 'Bajas 10 años', nameTextStyle: { align: 'left' } },
       series: [{
         type: 'bar',
@@ -1694,7 +1779,7 @@
           value: x.jub_10y_oct26,
           itemStyle: { color: x.es_base ? COLORS.M1 : COLORS.A1, borderRadius: [5, 5, 0, 0] },
         })),
-        label: { show: true, position: 'top', fontWeight: 700, fontSize: 10.5, color: '#0f172a', formatter: (p) => `${jubSub[p.dataIndex].jub_10y_oct26}\n(${pct(jubSub[p.dataIndex].peso_pct)})` },
+        label: { show: true, position: 'top', fontWeight: 700, fontSize: narrowDemo ? 9.5 : 10.5, color: '#0f172a', formatter: (p) => `${jubSub[p.dataIndex].jub_10y_oct26}\n(${pct(jubSub[p.dataIndex].peso_pct)})` },
       }],
     });
 
@@ -1704,8 +1789,8 @@
     getChart('chart-piramide').setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
       legend: { bottom: 0, type: 'scroll' },
-      grid: { left: 16, right: 16, top: 42, bottom: 54, containLabel: true },
-      xAxis: { type: 'category', data: bands },
+      grid: { left: 12, right: 14, top: 42, bottom: 54, containLabel: true },
+      xAxis: { type: 'category', data: bands, axisLabel: { interval: 0, fontSize: narrowDemo ? 9.5 : 11 } },
       yAxis: { type: 'value', name: 'Personas INE', nameTextStyle: { align: 'left' } },
       series: pirs.map((p, idx) => ({
         name: `Ene ${p.anio} (${fmt(p.total)})`, type: 'bar', itemStyle: { color: cols[idx % cols.length] },
@@ -2249,7 +2334,7 @@
           type: 'scroll',
           data: legendNames,
         },
-        grid: { left: 16, right: 16, top: 42, bottom: 64, containLabel: true },
+        grid: { left: 16, right: 16, top: 48, bottom: 64, containLabel: true },
         xAxis: { type: 'category', data: yrsAll, axisLabel: { fontSize: 10, rotate: 38 } },
         yAxis: { type: 'value', name: 'Plazas OEP', nameTextStyle: { align: 'left' } },
         series: [
@@ -2259,7 +2344,7 @@
               silent: true,
               symbol: ['none', 'none'],
               lineStyle: { type: 'dashed', color: '#64748b', width: 1.5 },
-              label: { formatter: 'Real | Proyección', fontSize: 10, color: '#475569', position: 'insideEndTop', backgroundColor: 'rgba(255,255,255,0.88)', padding: [2, 4], borderRadius: 3 },
+              label: { formatter: 'Real | Proy.', fontSize: 10, color: '#475569', position: 'end', distance: 4, backgroundColor: 'rgba(255,255,255,0.92)', padding: [2, 4], borderRadius: 3 },
               data: [{ xAxis: '2026' }],
             },
           },
@@ -2428,12 +2513,12 @@
       if (boeCnt) boeCnt.textContent = `${filtered.length} de ${boeDocs.length} documentos`;
       document.querySelector('#tbl-audit-boe tbody').innerHTML = filtered.map((d) => `
         <tr>
-          <td><a class="link-boe" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">${esc(d.boe_id)}</a></td>
+          <td style="white-space:nowrap"><a class="link-boe" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">${esc(d.boe_id)}</a></td>
           <td style="white-space:nowrap">${esc(d.fecha)}</td>
-          <td><span class="badge-inline badge-blue">${esc(d.cuerpo)}</span></td>
-          <td>${esc(d.tipo)}</td>
+          <td style="white-space:nowrap"><span class="badge-inline badge-blue">${esc(d.cuerpo)}</span></td>
+          <td style="white-space:nowrap">${esc(d.tipo)}</td>
           <td class="num">${d.registros ? fmt(d.registros) : '—'}</td>
-          <td>${esc(d.titulo)}</td>
+          <td style="min-width:240px;max-width:360px">${esc(d.titulo)}</td>
         </tr>
       `).join('');
     }

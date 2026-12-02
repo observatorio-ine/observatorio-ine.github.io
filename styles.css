@@ -808,8 +808,8 @@ body.ep-filter-on [data-ep].ep-match {
 
 .pill-btn {
   border: none;
-  background: transparent;
-  color: var(--ink-muted);
+  background: #ffffff;
+  color: #334155;
   font-size: 0.8rem;
   font-weight: 600;
   padding: 6px 12px;
@@ -818,14 +818,15 @@ body.ep-filter-on [data-ep].ep-match {
   transition: all 0.12s;
 }
 
-.pill-btn:hover {
+.pill-btn:not(.active):hover,
+.pill-btn:not(.active):focus {
   background: #f1f5f9;
-  color: var(--ink);
+  color: #0f172a;
 }
 
 .pill-btn.active {
   background: var(--navy);
-  color: #fff;
+  color: #ffffff;
   box-shadow: 0 1px 3px rgba(15,23,42,0.2);
 }
 
@@ -1297,6 +1298,8 @@ tbody tr.summary-row td:first-child {
   padding: 5px 11px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .glossary-grid {
@@ -1367,10 +1370,18 @@ footer {
   .hero-stat-val { font-size: 0.92rem; }
   .hero-stat-lbl { font-size: 0.69rem; }
   .ep-legend-items span:not(.ep-badge) { display: none; }
-  .input-ctrl, .select-ctrl { min-width: 0 !important; width: 100%; }
+  .input-ctrl, .select-ctrl { min-width: 0 !important; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-tabs { flex-wrap: wrap; overflow-x: visible; gap: 4px; padding-bottom: 6px; }
+  .tab-btn { padding: 7px 8px; font-size: 0.76rem; flex: 1 1 auto; text-align: center; border-radius: 6px 6px 0 0; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  table { font-size: 0.75rem; }
+  thead th, tbody td { padding: 6px 7px; }
+  table th:first-child, table td:first-child { position: static; }
+  .role-link { white-space: nowrap; }
+  .chart-box { height: 390px; }
 }
 
 @media (max-width: 680px) {
   .causes-grid, .glossary-grid { grid-template-columns: 1fr; }
-  .chart-box-sankey { height: 480px; }
+  .chart-box-sankey { height: 460px; }
 }
