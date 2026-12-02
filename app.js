@@ -716,138 +716,179 @@
   });
   renderTabOep();
 
-  // ==================== TAB 3: SALARIOS (A1, A2, C1) Y FUGA ====================
+  // ==================== TAB 3: SALARIOS (A1, A2, C1), PRODUCTIVIDAD Y ALQUILER ====================
   (function renderTabCarrera() {
     const sh = DM.evolucion_salarial_2010_2026;
     const s26 = sh[sh.length - 1];
+    const alqRows = DM.esfuerzo_residencial_2026 || [];
     let salProdMode = 'sin'; // 'sin' | 'con'
+    let salNetoMode = 'bruto'; // 'bruto' | 'neto'
     let salBaseMode = '2010'; // '2010' | '2015'
+
+    function valOfRow(r, conP, isNeto) {
+      if (!isNeto) {
+        return {
+          a1: Math.round(conP ? r.a1_con_prod : r.a1_n26_sscc),
+          a2d: Math.round(conP ? r.a2_n22_con_prod : r.a2_n22_deleg),
+          a2s: Math.round(conP ? r.a2_n20_con_prod : r.a2_n20_sscc),
+          c1: Math.round(conP ? r.c1_con_prod : r.c1_n15_16),
+        };
+      }
+      const nObj = conP ? r.neto_con_prod : r.neto_sin_prod;
+      return {
+        a1: Math.round(nObj.a1),
+        a2d: Math.round(nObj.a2_deleg),
+        a2s: Math.round(nObj.a2_sscc),
+        c1: Math.round(nObj.c1),
+      };
+    }
 
     function renderSalariosSection() {
       const conP = salProdMode === 'con';
-      const a1v = Math.round(conP ? s26.a1_con_prod : s26.a1_n26_sscc);
-      const a2dv = Math.round(conP ? s26.a2_n22_con_prod : s26.a2_n22_deleg);
-      const a2sv = Math.round(conP ? s26.a2_n20_con_prod : s26.a2_n20_sscc);
-      const c1v = Math.round(conP ? s26.c1_con_prod : s26.c1_n15_16);
+      const isNeto = salNetoMode === 'neto';
+      const narrowSal = isNarrow();
 
-      const lossA1 = +((conP ? s26.a1_p_real_idx_2010 : s26.a1_real_idx_2010) - 100).toFixed(1);
-      const lossA2 = +((conP ? s26.a2_p_real_idx_2010 : s26.a2_real_idx_2010) - 100).toFixed(1);
-      const lossC1 = +((conP ? s26.c1_p_real_idx_2010 : s26.c1_real_idx_2010) - 100).toFixed(1);
-      const lossVivA2 = +((conP ? s26.a2_p_vs_vivienda_2015 : s26.a2_vs_vivienda_2015) - 100).toFixed(1);
-      const lossVivC1 = +((conP ? s26.c1_p_vs_vivienda_2015 : s26.c1_vs_vivienda_2015) - 100).toFixed(1);
+      const v26 = valOfRow(s26, conP, isNeto);
+      const a1v = v26.a1, a2dv = v26.a2d, a2sv = v26.a2s, c1v = v26.c1;
+
+      const kLossA1 = isNeto ? (conP ? s26.a1_p_neto_real_idx_2010 : s26.a1_neto_real_idx_2010) : (conP ? s26.a1_p_real_idx_2010 : s26.a1_real_idx_2010);
+      const kLossA2 = isNeto ? (conP ? s26.a2_p_neto_real_idx_2010 : s26.a2_neto_real_idx_2010) : (conP ? s26.a2_p_real_idx_2010 : s26.a2_real_idx_2010);
+      const kLossC1 = isNeto ? (conP ? s26.c1_p_neto_real_idx_2010 : s26.c1_neto_real_idx_2010) : (conP ? s26.c1_p_real_idx_2010 : s26.c1_real_idx_2010);
+      const lossA1 = +(kLossA1 - 100).toFixed(1);
+      const lossA2 = +(kLossA2 - 100).toFixed(1);
+      const lossC1 = +(kLossC1 - 100).toFixed(1);
+
+      const lossVivMadA1 = +((conP ? s26.a1_p_vs_viv_mad_2015 : s26.a1_vs_viv_mad_2015) - 100).toFixed(1);
+      const lossVivMadA2 = +((conP ? s26.a2_p_vs_viv_mad_2015 : s26.a2_vs_viv_mad_2015) - 100).toFixed(1);
+      const lossVivEspA2 = +((conP ? s26.a2_p_vs_vivienda_2015 : s26.a2_vs_vivienda_2015) - 100).toFixed(1);
+      const lossVivEspC1 = +((conP ? s26.c1_p_vs_vivienda_2015 : s26.c1_vs_vivienda_2015) - 100).toFixed(1);
 
       const saltoC1A2s = a2sv - c1v;
       const saltoC1A2d = a2dv - c1v;
       const saltoA2sA1 = a1v - a2sv;
       const saltoA2dA1 = a1v - a2dv;
 
-      document.getElementById('sal-prod-pill').textContent = conP
-        ? 'Viendo: Con productividad estimada (Art. 15 INE)'
-        : 'Viendo: Solo tablas oficiales (sin productividad)';
-      document.getElementById('sal-evol-chip').textContent = conP ? '+ Productividad estimada' : 'Sin productividad';
+      const optLbl = `${isNeto ? 'Neto en mano' : 'Bruto'} · ${conP ? 'Con prod. INE' : 'Sin prod.'}`;
+      document.getElementById('sal-prod-pill').textContent = `Viendo: ${optLbl}`;
+      document.getElementById('sal-evol-chip').textContent = optLbl;
+      const alqChip = document.getElementById('sal-alq-chip');
+      if (alqChip) alqChip.textContent = conP ? '+ Con productividad INE (SS.CC. vs. Deleg.)' : 'Sin productividad';
+      const titleEvol = document.getElementById('title-sal-evol');
+      if (titleEvol) titleEvol.textContent = `Evolución salarial ${isNeto ? 'NETA en mano' : 'bruta'} anual: A1, A2 y C1 (2010–2026)`;
+
       const eb = document.getElementById('sal-evol-badge');
       eb.className = `ep-badge ${conP ? 'ep-interp' : 'ep-inferred'}`;
-      eb.innerHTML = `<span class="ep-dot"></span>${conP ? 'Estimación Art. 15' : 'Hacienda + BOE'}`;
+      eb.innerHTML = `<span class="ep-dot"></span>${conP ? 'Concepto 150 INE' : (isNeto ? 'IRPF + RGSS/MUFACE' : 'Hacienda + BOE')}`;
       const rb = document.getElementById('sal-real-badge');
       rb.className = `ep-badge ${conP ? 'ep-interp' : 'ep-inferred'}`;
-      rb.innerHTML = `<span class="ep-dot"></span>${conP ? 'Estimación real' : 'Cálculo real'}`;
+      rb.innerHTML = `<span class="ep-dot"></span>${isNeto ? 'Neto real vs. precios' : (conP ? 'Estimación real' : 'Cálculo real')}`;
 
-      const modeBadge = conP ? epBadge('interp', 'Con prod. est.') : epBadge('direct', 'RDL 14/2025');
-      const calcBadge = conP ? epBadge('interp', 'Con prod. est.') : epBadge('inferred', 'Cálculo real');
+      const modeBadge = conP ? epBadge('interp', 'Con prod. INE') : (isNeto ? epBadge('inferred', 'Neto IRPF+SS') : epBadge('direct', 'RDL 14/2025'));
+      const calcBadge = conP ? epBadge('interp', 'Con prod. INE') : epBadge('inferred', isNeto ? 'Neto real' : 'Cálculo real');
 
       document.getElementById('kpi-salarios-hist').innerHTML = `
-        <div class="kpi-card c-a1" data-ep="${conP ? 'interp' : 'direct'}">
-          <div class="kpi-top"><div class="kpi-label">Bruto anual 2026 (entrada, 0 trienios)</div>${modeBadge}</div>
+        <div class="kpi-card c-a1" data-ep="${conP ? 'interp' : (isNeto ? 'inferred' : 'direct')}">
+          <div class="kpi-top"><div class="kpi-label">${isNeto ? 'Neto anual 2026 (tras IRPF+SS)' : 'Bruto anual 2026 (0 trienios)'}</div>${modeBadge}</div>
           <div class="sal-mini-rows">
             <div class="sal-mini-row"><span><span class="sal-tag t-a1">A1</span>N26 Madrid</span><strong>${conP ? '~' : ''}${eur(a1v)}</strong></div>
             <div class="sal-mini-row"><span><span class="sal-tag t-a2">A2</span>N22 Del. / N20 Mad.</span><strong>${conP ? '~' : ''}${eur(a2dv)} / ${eur(a2sv)}</strong></div>
-            <div class="sal-mini-row"><span><span class="sal-tag t-c1">C1</span>N16 Estadística</span><strong>${conP ? '~' : ''}${eur(c1v)}</strong></div>
+            <div class="sal-mini-row"><span><span class="sal-tag t-c1">C1</span>N16 Deleg.</span><strong>${conP ? '~' : ''}${eur(c1v)}</strong></div>
           </div>
-          <div class="kpi-sub">${conP ? `Incluye prod. est.: +${fmt(s26.prod_est.a1)} € A1 · +${fmt(s26.prod_est.a2_deleg)}/+${fmt(s26.prod_est.a2_sscc)} € A2 · +${fmt(s26.prod_est.c1)} € C1` : '14 pagas (Base + CD + CE) · Sin productividad'}</div>
+          <div class="kpi-sub">${conP
+            ? `Prod. 2026 (diluida −18 %): +${fmt(s26.prod_est.a1)} € A1 Mad · +${fmt(s26.prod_est.a2_sscc)} € A2 Mad · +${fmt(s26.prod_est.a2_deleg)} € A2 Del · +${fmt(s26.prod_est.c1)} € C1 Del`
+            : (isNeto ? 'Descuenta RGSS 4,85 % (incl. MEI) + MUFACE 1,69 % + IRPF 2026' : '14 pagas oficiales (Base + CD + CE) · Sin productividad')}</div>
         </div>
         <div class="kpi-card c-alert" data-ep="${conP ? 'interp' : 'inferred'}">
-          <div class="kpi-top"><div class="kpi-label">Poder de compra vs. IPC (2010–26)</div>${calcBadge}</div>
+          <div class="kpi-top"><div class="kpi-label">Poder compra ${isNeto ? 'NETO' : 'bruto'} vs. IPC (10–26)</div>${calcBadge}</div>
           <div class="sal-mini-rows">
             <div class="sal-mini-row"><span><span class="sal-tag t-a1">A1</span>N26 Madrid</span><strong style="color:var(--alert)">${pct(lossA1)}</strong></div>
-            <div class="sal-mini-row"><span><span class="sal-tag t-a2">A2</span>N20 / N22</span><strong style="color:var(--alert)">${pct(lossA2)}</strong></div>
+            <div class="sal-mini-row"><span><span class="sal-tag t-a2">A2</span>Madrid N20</span><strong style="color:var(--alert)">${pct(lossA2)}</strong></div>
             <div class="sal-mini-row"><span><span class="sal-tag t-c1">C1</span>N15 → N16 (2024)</span><strong style="color:var(--c1)">${pct(lossC1)}</strong></div>
           </div>
-          <div class="kpi-sub">IPC acumulado 2010→26: <strong>+${pct(s26.ipc_idx_2010 - 100)}</strong>${conP ? ' · Bolsa Art. 15 congelada en prórrogas 24–26' : ''}</div>
+          <div class="kpi-sub">${isNeto
+            ? 'No deflactar el IRPF + pasar a RGSS añade ~−1,2 a −2,8 pp extra de caída real sobre el bruto'
+            : `IPC 2010→26: <strong>+${pct(s26.ipc_idx_2010 - 100)}</strong>${conP ? ' · Prórrogas 24–26 diluyen la bolsa' : ' · Pulsa "Neto en mano" para ver mordida IRPF'}`}</div>
         </div>
         <div class="kpi-card c-a2" data-ep="${conP ? 'interp' : 'inferred'}">
-          <div class="kpi-top"><div class="kpi-label">Escalera de saltos brutos (0 trienios)</div>${calcBadge}</div>
+          <div class="kpi-top"><div class="kpi-label">Saltos ${isNeto ? 'netos reales' : 'brutos'} al promocionar</div>${calcBadge}</div>
           <div class="sal-mini-rows">
-            <div class="sal-mini-row"><span><span class="sal-tag t-c1">C1→A2</span>a Madrid N20</span><strong>+${eur(saltoC1A2s)} (+${pct((100 * saltoC1A2s) / c1v)})</strong></div>
-            <div class="sal-mini-row"><span><span class="sal-tag t-c1">C1→A2</span>a Deleg. N22</span><strong>+${eur(saltoC1A2d)} (+${pct((100 * saltoC1A2d) / c1v)})</strong></div>
+            <div class="sal-mini-row"><span><span class="sal-tag t-c1">C1→A2</span>a Madrid N20</span><strong>+${eur(saltoC1A2s)}${isNeto ? ` (+${eur(Math.round(saltoC1A2s / 12))}/m)` : ''}</strong></div>
+            <div class="sal-mini-row"><span><span class="sal-tag t-c1">C1→A2</span>a Deleg. N22</span><strong>+${eur(saltoC1A2d)}${isNeto ? ` (+${eur(Math.round(saltoC1A2d / 12))}/m)` : ''}</strong></div>
             <div class="sal-mini-row"><span><span class="sal-tag t-a2">A2→A1</span>Mad. / Del. a N26</span><strong>+${eur(saltoA2sA1)} / +${eur(saltoA2dA1)}</strong></div>
           </div>
-          <div class="kpi-sub">De C1 a A2 Madrid quedan ~+320 €/mes netos (12 m.) tras IRPF</div>
+          <div class="kpi-sub">${conP
+            ? 'La mayor productividad de SS.CC. reduce la ventaja A2 Deleg. vs. Madrid (+2.339 € brutos) y dispara A2→A1 (+17.682 €)'
+            : 'Pasar de C1 provincial a A2 N20 Madrid no cubre el sobrecoste de vivienda'}</div>
         </div>
         <div class="kpi-card c-m1" data-ep="${conP ? 'interp' : 'inferred'}">
-          <div class="kpi-top"><div class="kpi-label">Poder compra Vivienda (2015–26)</div>${calcBadge}</div>
+          <div class="kpi-top"><div class="kpi-label">Vs. Vivienda Madrid / España (15–26)</div>${calcBadge}</div>
           <div class="sal-mini-rows">
-            <div class="sal-mini-row"><span><span class="sal-tag t-a1">A1</span><span class="sal-tag t-a2">A2</span>Capacidad real</span><strong style="color:var(--m1)">${pct(lossVivA2)}</strong></div>
-            <div class="sal-mini-row"><span><span class="sal-tag t-c1">C1</span>Capacidad real</span><strong style="color:var(--m1)">${pct(lossVivC1)}</strong></div>
+            <div class="sal-mini-row"><span><span class="sal-tag t-a1">A1</span>/<span class="sal-tag t-a2">A2</span>en Madrid (IPV Mad.)</span><strong style="color:var(--alert)">${pct(lossVivMadA2)}</strong></div>
+            <div class="sal-mini-row"><span><span class="sal-tag t-a2">A2</span>/<span class="sal-tag t-c1">C1</span>Deleg. (IPV Esp.)</span><strong style="color:var(--m1)">${pct(lossVivEspA2)} / ${pct(lossVivEspC1)}</strong></div>
           </div>
-          <div class="kpi-sub">IPV Vivienda España (INE): <strong>+${pct(s26.ipv_idx_2015 - 100)}</strong> desde 2015 (en Madrid la tensión es aún mayor)</div>
+          <div class="kpi-sub">IPV 2015→26: <strong>Madrid +${pct(s26.ipv_mad_idx_2015 - 100)}</strong> vs. <strong>España +${pct(s26.ipv_idx_2015 - 100)}</strong> (Tabla 25171 INE)</div>
         </div>
       `;
 
-      // Gráfica 3A: Evolución salario bruto anual A1, A2 Deleg, A2 Madrid y C1
+      // Gráfica 3A: Evolución salario anual (Bruto o Neto) A1, A2 Deleg, A2 Madrid y C1
+      const yMinEvol = isNeto ? 12000 : 15000;
+      const yMaxEvol = isNeto ? (conP ? 38000 : 34000) : (conP ? 51000 : 46000);
       getChart('chart-sal-evol').setOption({
         tooltip: {
           trigger: 'axis',
           formatter: (params) => {
             const r = sh[params[0].dataIndex];
-            const a1x = Math.round(conP ? r.a1_con_prod : r.a1_n26_sscc);
-            const a2dx = Math.round(conP ? r.a2_n22_con_prod : r.a2_n22_deleg);
-            const a2sx = Math.round(conP ? r.a2_n20_con_prod : r.a2_n20_sscc);
-            const c1x = Math.round(conP ? r.c1_con_prod : r.c1_n15_16);
-            return `<strong>${esc(r.etiqueta)}</strong> · <em>${esc(r.nota)}</em><br/>
-              A1 N26 Madrid: <b>${eur(a1x)}</b>${conP ? ` (incl. ~${eur(r.prod_est.a1)} prod.)` : ''}<br/>
-              A2 N22 Delegaciones: <b>${eur(a2dx)}</b>${conP ? ` (incl. ~${eur(r.prod_est.a2_deleg)} prod.)` : ''}<br/>
-              A2 N20 Madrid: <b>${eur(a2sx)}</b>${conP ? ` (incl. ~${eur(r.prod_est.a2_sscc)} prod.)` : ''}<br/>
-              C1 Estadística (N${fmt(r.c1_nivel)}): <b>${eur(c1x)}</b>${conP ? ` (incl. ~${eur(r.prod_est.c1)} prod.)` : ''}<br/>
-              <span style="color:${conP ? '#5b21b6' : '#991b1b'};font-size:11px">${conP ? '*Estimación ponderada sobre bolsa Art. 15 INE (sin trienios)' : '*Tablas Hacienda + CE BOE (sin productividad ni trienios)'}</span>`;
+            const vr = valOfRow(r, conP, isNeto);
+            return `<strong>${esc(r.etiqueta)} (${isNeto ? 'Neto en mano' : 'Bruto anual'})</strong> · <em>${esc(r.nota)}</em><br/>
+              A1 N26 Madrid: <b>${eur(vr.a1)}</b>${conP ? ` (prod. bruta ~${eur(r.prod_est.a1)})` : ''}<br/>
+              A2 N22 Delegaciones: <b>${eur(vr.a2d)}</b>${conP ? ` (prod. bruta ~${eur(r.prod_est.a2_deleg)})` : ''}<br/>
+              A2 N20 Madrid: <b>${eur(vr.a2s)}</b>${conP ? ` (prod. bruta ~${eur(r.prod_est.a2_sscc)})` : ''}<br/>
+              C1 Estadística (N${fmt(r.c1_nivel)} Del.): <b>${eur(vr.c1)}</b>${conP ? ` (prod. bruta ~${eur(r.prod_est.c1)})` : ''}`;
           },
         },
         legend: { bottom: 0, type: 'scroll' },
         grid: { left: 16, right: 18, top: 42, bottom: 56, containLabel: true },
         xAxis: { type: 'category', data: sh.map((x) => x.etiqueta), axisLabel: { fontSize: 10, rotate: 28 } },
-        yAxis: { type: 'value', name: '€/año bruto', min: 15000, max: conP ? 50000 : 46000, nameTextStyle: { align: 'left' } },
+        yAxis: { type: 'value', name: isNeto ? '€/año neto' : '€/año bruto', min: yMinEvol, max: yMaxEvol, nameTextStyle: { align: 'left' } },
         series: [
           {
             name: 'A1 N26 Madrid', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 3 }, itemStyle: { color: COLORS.A1 },
-            data: sh.map((x) => Math.round(conP ? x.a1_con_prod : x.a1_n26_sscc)),
+            data: sh.map((x) => valOfRow(x, conP, isNeto).a1),
             markLine: {
               silent: true,
               symbol: ['none', 'none'],
               lineStyle: { type: 'dashed', color: '#d97706', width: 1.5 },
-              label: { formatter: 'C1 sube a N16', fontSize: 10, color: '#b45309', position: 'insideMiddleTop', backgroundColor: 'rgba(255,255,255,0.88)', padding: [2, 4], borderRadius: 3 },
+              label: { formatter: conP ? 'C1→N16 + prórroga PGE' : 'C1 sube a N16', fontSize: 10, color: '#b45309', position: 'insideMiddleTop', backgroundColor: 'rgba(255,255,255,0.88)', padding: [2, 4], borderRadius: 3 },
               data: [{ xAxis: '2024' }],
             },
           },
-          { name: 'A2 N22 Delegaciones', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 2.5 }, itemStyle: { color: '#0d9488' }, data: sh.map((x) => Math.round(conP ? x.a2_n22_con_prod : x.a2_n22_deleg)) },
-          { name: 'A2 N20 Madrid', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 3 }, itemStyle: { color: COLORS.A2 }, data: sh.map((x) => Math.round(conP ? x.a2_n20_con_prod : x.a2_n20_sscc)) },
-          { name: 'C1 Estadística (N15→N16)', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 3 }, itemStyle: { color: COLORS.C1 }, data: sh.map((x) => Math.round(conP ? x.c1_con_prod : x.c1_n15_16)) },
+          { name: 'A2 N22 Delegaciones', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 2.5 }, itemStyle: { color: '#0d9488' }, data: sh.map((x) => valOfRow(x, conP, isNeto).a2d) },
+          { name: 'A2 N20 Madrid', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 3 }, itemStyle: { color: COLORS.A2 }, data: sh.map((x) => valOfRow(x, conP, isNeto).a2s) },
+          { name: 'C1 Estadística (N15→N16)', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 3 }, itemStyle: { color: COLORS.C1 }, data: sh.map((x) => valOfRow(x, conP, isNeto).c1) },
         ],
       }, true);
 
-      // Gráfica 3B: Poder adquisitivo real A1, A2 y C1 vs IPC e IPV Vivienda
+      // Gráfica 3B: Poder adquisitivo real vs IPC, IPV España e IPV Comunidad de Madrid
       const rows = salBaseMode === '2015' ? sh.filter((x) => x.anio >= 2015) : sh;
       const is10 = salBaseMode === '2010';
-      const narrowSal = isNarrow();
-      document.getElementById('sal-base-chip').textContent = `${is10 ? 'Base 100 = 2010' : 'Base 100 = 2015'}${conP ? ' · Con prod.' : ''}`;
-      const kC1 = conP ? (is10 ? 'c1_p_real_idx_2010' : 'c1_p_real_idx_2015') : (is10 ? 'c1_real_idx_2010' : 'c1_real_idx_2015');
-      const kA2 = conP ? (is10 ? 'a2_p_real_idx_2010' : 'a2_p_real_idx_2015') : (is10 ? 'a2_real_idx_2010' : 'a2_real_idx_2015');
-      const kA1 = conP ? (is10 ? 'a1_p_real_idx_2010' : 'a1_p_real_idx_2015') : (is10 ? 'a1_real_idx_2010' : 'a1_real_idx_2015');
+      document.getElementById('sal-base-chip').textContent = `${is10 ? 'Base 100 = 2010' : 'Base 100 = 2015'} · ${isNeto ? 'Neto' : 'Bruto'}${conP ? '+Prod.' : ''}`;
+
+      const pickIdx = (grp) => {
+        const pMid = conP ? '_p' : '';
+        const nMid = isNeto ? '_neto' : '';
+        const yrSuf = is10 ? '2010' : '2015';
+        return `${grp}${pMid}${nMid}_real_idx_${yrSuf}`;
+      };
+      const kC1 = pickIdx('c1');
+      const kA2 = pickIdx('a2');
+      const kA1 = pickIdx('a1');
 
       getChart('chart-sal-real').setOption({
         tooltip: {
           trigger: 'axis',
           formatter: (params) => {
             const r = rows[params[0].dataIndex];
-            let h = `<strong>${esc(r.etiqueta)} (Base 100 = ${is10 ? '2010 pre-RDL 8/2010' : '2015'} · ${conP ? 'Con prod. est.' : 'Sin prod.'})</strong><br/>`;
+            let h = `<strong>${esc(r.etiqueta)} (Base 100 = ${is10 ? '2010' : '2015'} · ${isNeto ? 'Neto' : 'Bruto'} ${conP ? 'con prod.' : 'sin prod.'})</strong><br/>`;
             params.forEach((p) => {
               const vFmt = typeof p.value === 'number' ? p.value.toFixed(1).replace('.', ',') : esc(p.value);
               h += `${p.marker} ${esc(p.seriesName)}: <b>${vFmt}</b><br/>`;
@@ -855,13 +896,13 @@
             return h;
           },
         },
-        legend: { bottom: 0, itemGap: narrowSal ? 7 : 10, textStyle: { fontSize: narrowSal ? 10 : 11 } },
-        grid: { left: 16, right: 18, top: 42, bottom: narrowSal ? 78 : 60, containLabel: true },
+        legend: { bottom: 0, itemGap: narrowSal ? 6 : 9, textStyle: { fontSize: narrowSal ? 9.5 : 10.5 } },
+        grid: { left: 16, right: 18, top: 42, bottom: narrowSal ? 84 : 62, containLabel: true },
         xAxis: { type: 'category', data: rows.map((x) => x.etiqueta), axisLabel: { fontSize: 10, rotate: 28 } },
         yAxis: { type: 'value', name: 'Índice (Base 100)', nameTextStyle: { align: 'left' } },
         series: [
           {
-            name: 'IPC', type: 'line', smooth: 0.2, lineStyle: { width: 3, color: COLORS.ALERT }, itemStyle: { color: COLORS.ALERT },
+            name: 'IPC', type: 'line', smooth: 0.2, lineStyle: { width: 2.8, color: COLORS.ALERT }, itemStyle: { color: COLORS.ALERT },
             data: rows.map((x) => (is10 ? x.ipc_idx_2010 : x.ipc_idx_2015)),
             markLine: {
               silent: true,
@@ -871,53 +912,146 @@
               data: [{ yAxis: 100 }],
             },
           },
-          { name: 'Vivienda (IPV)', type: 'line', smooth: 0.2, lineStyle: { width: 2.5, type: 'dashed', color: COLORS.M1 }, itemStyle: { color: COLORS.M1 }, data: rows.map((x) => (is10 ? x.ipv_idx_2010 : x.ipv_idx_2015)) },
-          { name: 'C1 real', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 3, color: COLORS.C1 }, itemStyle: { color: COLORS.C1 }, data: rows.map((x) => x[kC1]) },
-          { name: 'A2 real', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 3, color: COLORS.A2 }, itemStyle: { color: COLORS.A2 }, data: rows.map((x) => x[kA2]) },
-          { name: 'A1 real', type: 'line', smooth: 0.2, symbolSize: 6, lineStyle: { width: 3, color: COLORS.A1 }, itemStyle: { color: COLORS.A1 }, data: rows.map((x) => x[kA1]) },
+          { name: 'Vivienda Madrid', type: 'line', smooth: 0.2, lineStyle: { width: 2.5, type: 'dotted', color: '#991b1b' }, itemStyle: { color: '#991b1b' }, data: rows.map((x) => (is10 ? x.ipv_mad_idx_2010 : x.ipv_mad_idx_2015)) },
+          { name: 'Vivienda España', type: 'line', smooth: 0.2, lineStyle: { width: 2.2, type: 'dashed', color: COLORS.M1 }, itemStyle: { color: COLORS.M1 }, data: rows.map((x) => (is10 ? x.ipv_idx_2010 : x.ipv_idx_2015)) },
+          { name: isNeto ? 'C1 neto real' : 'C1 real', type: 'line', smooth: 0.2, symbolSize: 5, lineStyle: { width: 3, color: COLORS.C1 }, itemStyle: { color: COLORS.C1 }, data: rows.map((x) => x[kC1]) },
+          { name: isNeto ? 'A2 neto real' : 'A2 real', type: 'line', smooth: 0.2, symbolSize: 5, lineStyle: { width: 3, color: COLORS.A2 }, itemStyle: { color: COLORS.A2 }, data: rows.map((x) => x[kA2]) },
+          { name: isNeto ? 'A1 neto real' : 'A1 real', type: 'line', smooth: 0.2, symbolSize: 5, lineStyle: { width: 3, color: COLORS.A1 }, itemStyle: { color: COLORS.A1 }, data: rows.map((x) => x[kA1]) },
         ],
       }, true);
 
-      // Tabla desglose práctico 2026 (anual, ÷14, ÷12) con cálculo exacto por fila
+      // Gráfica 3C NUEVA: Renta Neta Libre al mes después de alquilar 55 m² (ordenada por renta libre)
+      const modeKey = conP ? 'con_prod' : 'sin_prod';
+      const sortedAlq = alqRows.slice().sort((a, b) => a[modeKey].renta_libre_12m - b[modeKey].renta_libre_12m);
+      const topAlq = sortedAlq[sortedAlq.length - 1];
+      const a2MadAlq = alqRows.find((x) => x.id === 'a2_mad');
+      const c1IntAlq = alqRows.find((x) => x.id === 'c1_int');
+      const a1MadAlq = alqRows.find((x) => x.id === 'a1_mad');
+      const a2IntAlq = alqRows.find((x) => x.id === 'a2_int');
+
+      const alqCallout = document.getElementById('callout-renta-alquiler');
+      if (alqCallout && a2MadAlq && c1IntAlq && a1MadAlq && a2IntAlq) {
+        alqCallout.innerHTML = conP
+          ? `<strong>Efecto real de la productividad asimétrica del INE:</strong> Con la bolsa de SS.CC. (+4.200 € brutos), <strong>A1 N26 Madrid pasa a liderar en renta libre (${eur(a1MadAlq.con_prod.renta_libre_12m)}/mes)</strong> ligeramente por delante de <strong>A2 N22 en provincia media (${eur(a2IntAlq.con_prod.renta_libre_12m)}/mes)</strong>. En cambio, un <strong>A2 N20 en Madrid (${eur(a2MadAlq.con_prod.renta_libre_12m)}/mes libres; 62,3 % del sueldo en alquiler)</strong> sigue viviendo con <strong>−${eur(c1IntAlq.con_prod.renta_libre_12m - a2MadAlq.con_prod.renta_libre_12m)}/mes menos</strong> de margen que un <strong>C1 N16 en provincia media (${eur(c1IntAlq.con_prod.renta_libre_12m)}/mes libres)</strong>.`
+          : `<strong>Sin productividad (solo tablas BOE/Hacienda):</strong> Un <strong>A2 N22 en provincia media (${eur(a2IntAlq.sin_prod.renta_libre_12m)}/mes libres tras alquiler)</strong> dispone incluso de más renta libre al mes que un <strong>A1 N26 de entrada en Madrid (${eur(a1MadAlq.sin_prod.renta_libre_12m)}/mes libres)</strong> y <strong>2,4× más que un A2 N20 en Madrid (${eur(a2MadAlq.sin_prod.renta_libre_12m)}/mes libres)</strong>. Pulsa <em>"+ Con productividad INE"</em> arriba para ver cómo cambia el ranking.`;
+      }
+
+      if (sortedAlq.length) {
+        getChart('chart-renta-alquiler').setOption({
+          tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'shadow' },
+            formatter: (params) => {
+              const r = sortedAlq[params[0].dataIndex];
+              const m = r[modeKey];
+              return `<strong>${esc(r.etiqueta)}</strong><br/>
+                Bruto anual: <b>${eur(m.bruto_anual)}</b> → Neto anual: <b>${eur(m.neto_anual)}</b><br/>
+                Neto mensual (÷12 m.): <b>${eur(m.neto_12m)}/mes</b> (mes ord. 14p: ${eur(m.neto_14p_ord)})<br/>
+                Alquiler mercado 55 m²: <b style="color:#dc2626">−${eur(r.alquiler_55m2_mes)}/mes (${pct(m.esfuerzo_pct)} del neto)</b><br/>
+                Renta neta libre para vivir: <b style="color:#047857">${eur(m.renta_libre_12m)}/mes</b><br/>
+                <span style="color:#475569;font-size:11px">${esc(r.nota)}</span>`;
+            },
+          },
+          legend: { bottom: 0, itemGap: 14 },
+          grid: { left: 12, right: narrowSal ? 76 : 165, top: 18, bottom: 48, containLabel: true },
+          xAxis: { type: 'value', max: 3200, name: '€/mes netos (12 m.)', nameTextStyle: { align: 'right' }, axisLabel: { fontSize: 10, formatter: (v) => fmt(v) + ' €' } },
+          yAxis: {
+            type: 'category',
+            data: sortedAlq.map((x) => (narrowSal ? x.etiqueta.replace('Delegación ', 'Del. ').replace('Sede Central ', 'SS.CC. ') : x.etiqueta)),
+            axisLabel: { fontSize: narrowSal ? 9.5 : 11, fontWeight: 600 },
+          },
+          series: [
+            {
+              name: 'Alquiler 55 m² (nuevo contrato)',
+              type: 'bar',
+              stack: 'neto',
+              barMaxWidth: 28,
+              itemStyle: { color: '#fca5a5', borderColor: '#ef4444', borderWidth: 1 },
+              label: {
+                show: !narrowSal,
+                position: 'inside',
+                fontSize: 10,
+                fontWeight: 700,
+                color: '#7f1d1d',
+                formatter: (p) => `−${fmt(sortedAlq[p.dataIndex].alquiler_55m2_mes)} €`,
+              },
+              data: sortedAlq.map((x) => x.alquiler_55m2_mes),
+            },
+            {
+              name: 'Renta neta libre para vivir',
+              type: 'bar',
+              stack: 'neto',
+              barMaxWidth: 28,
+              data: sortedAlq.map((x) => ({
+                value: x[modeKey].renta_libre_12m,
+                itemStyle: {
+                  color: x.grupo === 'A1' ? COLORS.A1 : x.grupo === 'A2' ? COLORS.A2 : COLORS.C1,
+                  borderRadius: [0, 5, 5, 0],
+                },
+              })),
+              label: {
+                show: true,
+                position: 'right',
+                fontSize: narrowSal ? 9.5 : 10.5,
+                fontWeight: 700,
+                color: '#0f172a',
+                formatter: (p) => {
+                  const r = sortedAlq[p.dataIndex];
+                  const m = r[modeKey];
+                  return narrowSal
+                    ? `Libre: ${fmt(m.renta_libre_12m)} €`
+                    : `Libre: ${fmt(m.renta_libre_12m)} €/m (alquiler ${pct(m.esfuerzo_pct)})`;
+                },
+              },
+            },
+          ],
+        }, true);
+      }
+
+      // Tabla completa 2026: bruto, neto, neto/mes, IRPF medio, caída bruta vs caída neta y vivienda territorial
       const tblChip = document.getElementById('sal-tbl-chip');
-      if (tblChip) tblChip.textContent = conP ? '+ Productividad estimada' : 'Sin productividad';
-      const s10 = sh[0];
-      const s15 = sh.find((x) => x.anio === 2015) || s10;
-      const a1v10 = conP ? s10.a1_con_prod : s10.a1_n26_sscc;
-      const a2dv10 = conP ? s10.a2_n22_con_prod : s10.a2_n22_deleg;
-      const a1v15 = conP ? s15.a1_con_prod : s15.a1_n26_sscc;
-      const a2dv15 = conP ? s15.a2_n22_con_prod : s15.a2_n22_deleg;
-      const lossIpcA2d = +((((a2dv / a2dv10) / (s26.ipc_idx_2010 / 100)) * 100) - 100).toFixed(1);
-      const lossVivA1 = +((((a1v / a1v15) / (s26.ipv_idx_2015 / 100)) * 100) - 100).toFixed(1);
-      const lossVivA2d = +((((a2dv / a2dv15) / (s26.ipv_idx_2015 / 100)) * 100) - 100).toFixed(1);
+      if (tblChip) tblChip.textContent = conP ? '+ Con productividad INE' : 'Sin productividad';
+      const n26Obj = conP ? s26.neto_con_prod : s26.neto_sin_prod;
       const salRows26 = [
         {
           lbl: '<span class="sal-tag t-a1">A1</span> Estadísticos Superiores · N26 Sede Central (Madrid)',
-          v26: a1v,
-          v10: Math.round(a1v10),
-          rIpc: lossA1,
-          rViv: lossVivA1,
+          bruto: Math.round(conP ? s26.a1_con_prod : s26.a1_n26_sscc),
+          neto: Math.round(n26Obj.a1),
+          irpf: n26Obj.irpf_pct_a1,
+          bReal: +((conP ? s26.a1_p_real_idx_2010 : s26.a1_real_idx_2010) - 100).toFixed(1),
+          nReal: +((conP ? s26.a1_p_neto_real_idx_2010 : s26.a1_neto_real_idx_2010) - 100).toFixed(1),
+          rViv: lossVivMadA1,
+          vivTag: 'Mad.',
         },
         {
           lbl: '<span class="sal-tag t-a2">A2</span> Diplomados Estadística · N22 Delegaciones Provinciales',
-          v26: a2dv,
-          v10: Math.round(a2dv10),
-          rIpc: lossIpcA2d,
-          rViv: lossVivA2d,
+          bruto: Math.round(conP ? s26.a2_n22_con_prod : s26.a2_n22_deleg),
+          neto: Math.round(n26Obj.a2_deleg),
+          irpf: n26Obj.irpf_pct_a2_deleg,
+          bReal: +((conP ? s26.a2_del_p_real_idx_2010 : s26.a2_del_real_idx_2010) - 100).toFixed(1),
+          nReal: +((conP ? s26.a2_del_p_neto_real_idx_2010 : s26.a2_del_neto_real_idx_2010) - 100).toFixed(1),
+          rViv: lossVivEspA2,
+          vivTag: 'Esp.',
         },
         {
           lbl: '<span class="sal-tag t-a2">A2</span> Diplomados Estadística · N20 Sede Central (Madrid)',
-          v26: a2sv,
-          v10: Math.round(conP ? s10.a2_n20_con_prod : s10.a2_n20_sscc),
-          rIpc: lossA2,
-          rViv: lossVivA2,
+          bruto: Math.round(conP ? s26.a2_n20_con_prod : s26.a2_n20_sscc),
+          neto: Math.round(n26Obj.a2_sscc),
+          irpf: n26Obj.irpf_pct_a2_sscc,
+          bReal: +((conP ? s26.a2_p_real_idx_2010 : s26.a2_real_idx_2010) - 100).toFixed(1),
+          nReal: +((conP ? s26.a2_p_neto_real_idx_2010 : s26.a2_neto_real_idx_2010) - 100).toFixed(1),
+          rViv: lossVivMadA2,
+          vivTag: 'Mad.',
         },
         {
-          lbl: '<span class="sal-tag t-c1">C1</span> Administrativos Estadística · N16 (N15 hasta 2023)',
-          v26: c1v,
-          v10: Math.round(conP ? s10.c1_con_prod : s10.c1_n15_16),
-          rIpc: lossC1,
-          rViv: lossVivC1,
+          lbl: '<span class="sal-tag t-c1">C1</span> Administrativos Estadística · N16 Delegaciones (N15 hasta 2023)',
+          bruto: Math.round(conP ? s26.c1_con_prod : s26.c1_n15_16),
+          neto: Math.round(n26Obj.c1),
+          irpf: n26Obj.irpf_pct_c1,
+          bReal: +((conP ? s26.c1_p_real_idx_2010 : s26.c1_real_idx_2010) - 100).toFixed(1),
+          nReal: +((conP ? s26.c1_p_neto_real_idx_2010 : s26.c1_neto_real_idx_2010) - 100).toFixed(1),
+          rViv: lossVivEspC1,
+          vivTag: 'Esp.',
         },
       ];
       const tblSalBody = document.querySelector('#tbl-sal-2026 tbody');
@@ -925,12 +1059,13 @@
         tblSalBody.innerHTML = salRows26.map((r) => `
           <tr>
             <td>${r.lbl}</td>
-            <td class="num"><strong>${conP ? '~' : ''}${eur(r.v26)}</strong></td>
-            <td class="num">${eur(Math.round(r.v26 / 14))}</td>
-            <td class="num">${eur(Math.round(r.v26 / 12))}</td>
-            <td class="num">${eur(r.v10)}</td>
-            <td class="num"><span class="badge-inline ${r.rIpc <= -15 ? 'badge-red' : 'badge-amber'}">${pct(r.rIpc)}</span></td>
-            <td class="num"><span class="badge-inline badge-violet">${pct(r.rViv)}</span></td>
+            <td class="num"><strong>${conP ? '~' : ''}${eur(r.bruto)}</strong></td>
+            <td class="num" style="color:var(--a2);font-weight:700">${conP ? '~' : ''}${eur(r.neto)}</td>
+            <td class="num">${eur(Math.round(r.neto / 12))} <span style="color:var(--ink-soft);font-size:0.76rem">/ ${eur(Math.round(r.neto / 13.7))}</span></td>
+            <td class="num">${pct(r.irpf)}</td>
+            <td class="num"><span class="badge-inline ${r.bReal <= -15 ? 'badge-red' : 'badge-amber'}">${pct(r.bReal)}</span></td>
+            <td class="num"><span class="badge-inline badge-red">${pct(r.nReal)}</span></td>
+            <td class="num"><span class="badge-inline badge-violet">${pct(r.rViv)} (${r.vivTag})</span></td>
           </tr>
         `).join('');
       }
@@ -943,6 +1078,14 @@
         document.querySelectorAll('#sal-prod-pills .pill-btn').forEach((x) => x.classList.remove('active'));
         b.classList.add('active');
         salProdMode = b.dataset.prod;
+        renderSalariosSection();
+      });
+    });
+    document.querySelectorAll('#sal-neto-pills .pill-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#sal-neto-pills .pill-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        salNetoMode = b.dataset.neto;
         renderSalariosSection();
       });
     });

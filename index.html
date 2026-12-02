@@ -576,18 +576,30 @@
 
     <!-- ==================== TAB 3: SALARIOS Y MOVILIDAD ==================== -->
     <section id="tab-carrera" class="tab-panel">
-      <div class="filter-banner" data-ep="direct interp">
+      <div class="filter-banner" data-ep="direct inferred interp">
         <div class="filter-banner-head">
-          <div class="filter-banner-title">Modo de cálculo retributivo (actualiza los KPIs y gráficas salariales)</div>
-          <span class="active-context-pill" id="sal-prod-pill">Viendo: Solo tablas oficiales (sin productividad)</span>
+          <div class="filter-banner-title">Controles retributivos y fiscales (actualizan KPIs, gráficas y tablas)</div>
+          <span class="active-context-pill" id="sal-prod-pill">Viendo: Bruto · Solo tablas oficiales (sin prod.)</span>
         </div>
-        <div class="filter-banner-row" style="justify-content:space-between">
-          <div class="pill-group" id="sal-prod-pills">
-            <button class="pill-btn active" data-prod="sin">Solo tablas oficiales (sin productividad)</button>
-            <button class="pill-btn" data-prod="con">+ Con productividad estimada (Art. 15 INE)</button>
+        <div class="filter-banner-row" style="justify-content:space-between;align-items:flex-end">
+          <div style="display:flex;gap:14px;flex-wrap:wrap">
+            <div class="filter-block">
+              <span class="filter-block-lbl">1. Productividad INE (Concepto 150)</span>
+              <div class="pill-group" id="sal-prod-pills">
+                <button class="pill-btn active" data-prod="sin">Solo tablas oficiales (sin prod.)</button>
+                <button class="pill-btn" data-prod="con">+ Con productividad INE (SS.CC. vs. Deleg.)</button>
+              </div>
+            </div>
+            <div class="filter-block">
+              <span class="filter-block-lbl">2. Óptica de bolsillo</span>
+              <div class="pill-group" id="sal-neto-pills">
+                <button class="pill-btn active" data-neto="bruto">Bruto anual</button>
+                <button class="pill-btn" data-neto="neto">Neto en mano (IRPF + Seg. Social + MUFACE)</button>
+              </div>
+            </div>
           </div>
-          <span style="font-size:0.78rem;color:var(--ink-muted);max-width:640px">
-            <strong>Transparencia:</strong> la productividad individual no es pública. El modo estimado pondera la bolsa oficial del <strong>Art. 15 del INE (3,96 M€/año, Programa 923C)</strong> por peso retributivo (≈ +3.100 € A1 N26 · +1.650 € A2 N22 · +1.250 € A2 N20 · +950 € C1 N16; congelada en prórrogas 24–26).
+          <span style="font-size:0.77rem;color:var(--ink-muted);max-width:560px">
+            <strong>Modelo asimétrico INE (Concepto 150 = 3,79 M€, PGE 923C):</strong> ~78 % de la bolsa funcionarial se concentra en Servicios Centrales Madrid frente a ~22 % en las 52 Delegaciones, y acumula ~−18 % de dilución en 2024–26 por prórrogas PGE con +59 % más de funcionarios (2026 est.: <strong>+4.200 € A1 Mad · +1.600 € A2 Mad · +700 € A2 Del · +350 € C1 Del</strong>).
           </span>
         </div>
       </div>
@@ -599,11 +611,11 @@
           <div class="card-head">
             <div>
               <div class="card-title-row">
-                <h2 class="card-title">Evolución salarial bruta anual: A1, A2 y C1 (2010–2026)</h2>
-                <span class="context-chip" id="sal-evol-chip">Sin productividad</span>
+                <h2 class="card-title" id="title-sal-evol">Evolución salarial anual: A1, A2 y C1 (2010–2026)</h2>
+                <span class="context-chip" id="sal-evol-chip">Bruto · Sin prod.</span>
                 <span class="ep-badge ep-inferred" id="sal-evol-badge"><span class="ep-dot"></span>Hacienda + BOE</span>
               </div>
-              <p class="card-desc">Bruto anual en € (14 pagas, 0 trienios; CE reales BOE 2019–2026 y retropolación Hacienda 2010–2018). C1 sube de N15 → N16 en 2024.</p>
+              <p class="card-desc" id="desc-sal-evol">Importe anual en € (0 trienios; CE reales BOE 2019–2026 y retropolación Hacienda 2010–2018). En modo Con productividad se aprecia la dilución 2024–2026 por prórroga de PGE.</p>
             </div>
           </div>
           <div id="chart-sal-evol" class="chart-box"></div>
@@ -613,11 +625,11 @@
           <div class="card-head">
             <div>
               <div class="card-title-row">
-                <h2 class="card-title">Poder adquisitivo real (A1, A2 y C1) vs. IPC y Vivienda</h2>
+                <h2 class="card-title">Poder adquisitivo real vs. IPC, Vivienda España y Vivienda Madrid</h2>
                 <span class="context-chip" id="sal-base-chip">Base 100 = 2010</span>
                 <span class="ep-badge ep-inferred" id="sal-real-badge"><span class="ep-dot"></span>Cálculo real</span>
               </div>
-              <p class="card-desc">Capacidad de compra real de los 3 cuerpos frente al IPC general y la Vivienda (IPV España, INE; 2026 estimado).</p>
+              <p class="card-desc">Compara el sueldo (bruto o neto tras IRPF no deflactado + RGSS/MUFACE) frente a IPC, IPV España e IPV Comunidad de Madrid (INE Tabla 25171).</p>
             </div>
             <div class="pill-group" id="sal-base-pills">
               <button class="pill-btn active" data-base="2010">Base 100 = 2010</button>
@@ -628,10 +640,26 @@
         </div>
       </div>
 
-      <!-- TABLA DESGLOSE NÓMINA DE ENTRADA 2026 (ANUAL / 14 PAGAS / 12 PRORRATEADAS) -->
+      <!-- COMPARATIVA ESTRELLA: RENTA NETA LIBRE TRAS PAGAR ALQUILER DE 55 M2 EN 6 DESTINOS REALES -->
+      <div class="card inferred-card" data-ep="inferred interp">
+        <div class="card-head">
+          <div>
+            <div class="card-title-row">
+              <h2 class="card-title">¿Cuánto queda al mes para vivir después de alquilar un piso de 55 m²? (2026 · Neto en 12 meses)</h2>
+              <span class="context-chip" id="sal-alq-chip">Sin productividad</span>
+              <span class="ep-badge ep-interp"><span class="ep-dot"></span>Neto IRPF + Alquiler mercado</span>
+            </div>
+            <p class="card-desc">Cruza el sueldo neto mensual real de nuevo ingreso (RGSS 4,85 % + MUFACE 1,69 % + IRPF 2026) con el alquiler de mercado de un nuevo contrato de 55 m² en Madrid capital (~1.210 €/mes), delegaciones tensionadas/insulares (~1.060 €) y delegaciones de interior/medias (~490 €).</p>
+          </div>
+        </div>
+        <div class="callout" id="callout-renta-alquiler" style="margin-bottom:12px"></div>
+        <div id="chart-renta-alquiler" class="chart-box"></div>
+      </div>
+
+      <!-- TABLA DESGLOSE NÓMINA DE ENTRADA 2026 (BRUTO, NETO, IRPF, IPC Y VIVIENDA TERRITORIAL) -->
       <details class="fold-card" data-ep="direct inferred interp">
         <summary>
-          <span class="fold-title"><span class="fold-arrow">▶</span> Desglose práctico 2026: bruto anual, mensual (14 y 12 pagas) y variación desde 2010 <span class="context-chip" id="sal-tbl-chip">Sin productividad</span></span>
+          <span class="fold-title"><span class="fold-arrow">▶</span> Tabla completa de nómina 2026: bruto, neto real, tipo IRPF y pérdida vs. IPC y Vivienda territorial <span class="context-chip" id="sal-tbl-chip">Sin productividad</span></span>
           <span class="fold-hint">A1 · A2 Deleg. · A2 Madrid · C1</span>
         </summary>
         <div class="fold-body">
@@ -640,18 +668,19 @@
               <thead>
                 <tr>
                   <th>Cuerpo y puesto de entrada (0 trienios)</th>
-                  <th class="num">Bruto anual 2026</th>
-                  <th class="num">Mes (÷14 pagas)</th>
-                  <th class="num">Mes (÷12 prorr.)</th>
-                  <th class="num">Bruto 2010</th>
-                  <th class="num">Real vs. IPC (10–26)</th>
-                  <th class="num">Real vs. Vivienda (15–26)</th>
+                  <th class="num">Bruto 2026</th>
+                  <th class="num">Neto anual 2026</th>
+                  <th class="num">Neto/mes (÷12 / ord. 14p)</th>
+                  <th class="num">IRPF med.</th>
+                  <th class="num">Bruto real (10–26)</th>
+                  <th class="num">Neto real (10–26)</th>
+                  <th class="num">Vs. Vivienda (15–26)*</th>
                 </tr>
               </thead>
               <tbody></tbody>
             </table>
           </div>
-          <p class="card-desc" style="margin-top:8px">Nota: las pagas extra de junio y diciembre en la AGE tienen sueldo base reducido respecto a una mensualidad ordinaria; las columnas ÷14 y ÷12 sirven como referencia rápida del bruto mensual medio (sin trienios ni retenciones IRPF).</p>
+          <p class="card-desc" style="margin-top:8px">*Nota metodológica: el neto corresponde a soltero/a sin hijos de nuevo ingreso (en 2010 bajo Clases Pasivas 5,55 %; en 2026 bajo RGSS 4,70 % + MEI 0,15 % + MUFACE 1,69 % e IRPF sin deflactar). La columna Vivienda compara los puestos de Madrid contra el IPV de la Comunidad de Madrid (+129,5 % desde 2015) y los de Delegaciones contra el IPV nacional (+102,1 %).</p>
         </div>
       </details>
 
@@ -1061,7 +1090,7 @@
         <div class="glossary-item"><strong>OEP · TL · PI · Estab.</strong>OEP = plazas convocadas. TL = Turno Libre. PI = Promoción Interna. Estab. = estabilización de interinos.</div>
         <div class="glossary-item"><strong>Sede Central (SSCC) vs. Delegaciones</strong>SSCC = Servicios Centrales del INE en Madrid. Delegaciones = las 52 oficinas provinciales (50 provincias + Ceuta y Melilla).</div>
         <div class="glossary-item"><strong>Nivel CD y Complemento Específico (CE)</strong>Nivel CD (1 a 30) = categoría salarial fija del puesto (14 pagas). CE = plus fijo y público del puesto.</div>
-        <div class="glossary-item"><strong>Productividad (Art. 15 INE)</strong>Plus variable no público por puesto. El modo estimado pondera la bolsa presupuestaria oficial del INE (3,96 M€/año).</div>
+        <div class="glossary-item"><strong>Productividad (Concepto 150 INE)</strong>Dotación de 3,79 M€ en el Programa 923C (PGE 2023 prorrogados). Se reparte de forma muy asimétrica (~78 % en SS.CC. Madrid frente a ~22 % en las 52 Delegaciones) y sufre dilución al crecer los funcionarios ocupados.</div>
         <div class="glossary-item"><strong>Doble adscripción (A1A2, A2C1)</strong>Puestos en la RPT que pueden ser cubiertos indistintamente por cualquiera de los dos subgrupos indicados.</div>
         <div class="glossary-item"><strong>IPC e IPV (INE)</strong>IPC = inflación general de precios. IPV = Índice de Precios de Vivienda (compra de vivienda libre).</div>
       </div>
