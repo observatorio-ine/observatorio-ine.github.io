@@ -75,6 +75,9 @@
         if (opt && typeof opt === 'object') {
           if (opt.tooltip && typeof opt.tooltip === 'object' && !Array.isArray(opt.tooltip)) {
             opt.tooltip.confine = true;
+            if (isNarrow()) {
+              opt.tooltip.extraCssText = (opt.tooltip.extraCssText ? opt.tooltip.extraCssText + ';' : '') + 'max-width:250px;white-space:normal;word-break:break-word;';
+            }
           }
           if (isNarrow() && opt.legend && typeof opt.legend === 'object' && !Array.isArray(opt.legend)) {
             opt.legend.type = 'plain';
@@ -1032,15 +1035,14 @@
             type: 'category',
             data: sortedAlq.map((x) => {
               if (!narrowSal) return x.etiqueta;
-              const shortAlq = {
-                a1_mad: 'A1 N26\nMadrid',
-                a2_mad: 'A2 N20\nMadrid',
-                a2_bcn: 'A2 N22\nBCN/Bilb.',
-                a2_val: 'A2 N22\nValencia',
-                a2_int: 'A2 N22\nProv. Med.',
-                c1_int: 'C1 N16\nProv. Med.',
-              };
-              return shortAlq[x.id] || x.etiqueta;
+              const s = x.etiqueta;
+              if (s.includes('A1') && s.includes('Madrid')) return 'A1 N26\nMadrid';
+              if (s.includes('A2') && s.includes('Madrid')) return 'A2 N20\nMadrid';
+              if (s.includes('Tensionada') || s.includes('Islas')) return 'A2 N22\nTension./Islas';
+              if (s.includes('Media') && s.includes('A2')) return 'A2 N22\nProv. Media';
+              if (s.includes('C1') && s.includes('Madrid')) return 'C1 N16\nMadrid';
+              if (s.includes('C1')) return 'C1 N16\nProv. Media';
+              return s.replace(' • ', '\n').replace('Delegación ', 'Del. ');
             }),
             axisLabel: { fontSize: narrowSal ? 9.5 : 11, fontWeight: 600, lineHeight: 12 },
           },
@@ -2518,7 +2520,7 @@
           <td style="white-space:nowrap"><span class="badge-inline badge-blue">${esc(d.cuerpo)}</span></td>
           <td style="white-space:nowrap">${esc(d.tipo)}</td>
           <td class="num">${d.registros ? fmt(d.registros) : '—'}</td>
-          <td style="min-width:240px;max-width:360px">${esc(d.titulo)}</td>
+          <td style="min-width:220px;max-width:340px"><div title="${esc(d.titulo)}" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35">${esc(d.titulo)}</div></td>
         </tr>
       `).join('');
     }
