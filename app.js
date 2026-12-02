@@ -1779,6 +1779,8 @@
   const sb = DATA.demografia.simulador_base;
   const slPib = document.getElementById('sl-pib');
   const selPol = document.getElementById('sel-politica');
+  const selArqMin = document.getElementById('sel-arq-min');
+  const selSesgoOrg = document.getElementById('sel-sesgo-org');
   const selAnioGiro = document.getElementById('sel-anio-giro');
   const selUe = document.getElementById('sel-ue');
   const slRepos = document.getElementById('sl-repos');
@@ -1788,42 +1790,102 @@
   const slPiA2 = document.getElementById('sl-pia2');
   const slVol = document.getElementById('sl-vol');
   const chkCascada = document.getElementById('chk-cascada');
-  let activeScenarioLabel = 'Escenario Central (PIB actual)';
+  const chkCompareScen = document.getElementById('chk-compare-scen');
+  const scenDescBox = document.getElementById('scen-desc-box');
 
-  function runSimulator() {
-    const pibMean = Number(slPib.value);
-    const polMode = selPol.value;
-    const anioGiro = Number(selAnioGiro.value);
-    const ueMode = selUe.value;
-    const reposBase = Number(slRepos.value) / 100;
-    const edadJub = Number(slEdad.value);
-    const absVacBase = Number(slAbsVac.value) / 100;
-    const piShareA1 = Number(slPiA1.value) / 100;
-    const piShareA2 = Number(slPiA2.value) / 100;
-    const volLevel = Number(slVol.value);
-    const cascadaOn = chkCascada.checked;
+  const STRUCT_SCENARIOS = {
+    relevo_plan: {
+      short: '1. Relevo + Plan FP',
+      lbl: '1. Relevo Baby Boom + Plan Función Pública',
+      desc: '<strong>Continuidad institucional:</strong> planificación plurianual para relevar la ola de jubilaciones manteniendo el reparto INE / Otros Ministerios (~39 % A1 y ~30 % A2 fuera del INE).',
+      arq: 'estable', sesgo: 'neutro', giro: '2028', absvacBase: 55, pia1: 25, pia2: 14, cascada: true, color: '#0f172a',
+    },
+    compactacion_min: {
+      short: '2. Recorte Ministerios',
+      lbl: '2. Compactación Ministerial (22 → 14 min.)',
+      desc: '<strong>Efecto fusión de ministerios:</strong> suprime subsecretarías y unidades sectoriales desde el año de giro; reasigna efectivos (frenazo de 2–3 años) y golpea mucho más a <strong>A1</strong> (~39 % externo → ~18 %) que a A2.',
+      arq: 'compactacion', sesgo: 'neutro', giro: '2028', absvacBase: 35, pia1: 22, pia2: 12, cascada: true, color: '#dc2626',
+    },
+    ia_dato_federado: {
+      short: '3. Giro IA + Dato',
+      lbl: '3. Giro IA, Registros y Oficinas del Dato',
+      desc: '<strong>Divergencia A1 ↑ / A2 ↓:</strong> oficinas del dato en ministerios y reglamento europeo disparan la demanda de <strong>A1</strong> (~52 % externo), mientras registros administrativos e IA automatizan tareas intermedias de <strong>A2</strong>.',
+      arq: 'expansion_dato', sesgo: 'ia_registros', giro: '2028', absvacBase: 50, pia1: 28, pia2: 11, cascada: true, color: '#7c3aed',
+    },
+    red_territorial: {
+      short: '4. Red INE + Prom. Int.',
+      lbl: '4. Blindaje Red Territorial INE y Prom. Interna',
+      desc: '<strong>Divergencia A2 ↑ / A1 TL ↓:</strong> frena ampliación en ministerios (~73 %+ para el INE) y concentra OEP tempranas en cubrir las <strong>122 vacantes provinciales A2</strong> y la promoción interna C1→A2→A1.',
+      arq: 'prioridad_ine', sesgo: 'territorial_pi', giro: '2027', absvacBase: 85, pia1: 35, pia2: 22, cascada: true, color: '#059669',
+    },
+  };
 
-    const polNames = { continuidad: 'Continuidad', contencion: 'Contención', austeridad: 'Austeridad', mixto_incierto: 'Incierto' };
-    document.getElementById('val-pib').textContent = (pibMean >= 0 ? '+' : '') + pibMean.toFixed(1).replace('.', ',') + ' %';
-    document.getElementById('val-ciclo').textContent = polNames[polMode] || polMode;
-    document.getElementById('val-anio-giro').textContent = String(anioGiro);
-    document.getElementById('val-ue').textContent = { holgado: 'Holgado', senda: 'Senda UE', pde: 'Ajuste PDE' }[ueMode];
-    document.getElementById('val-repos').textContent = slRepos.value + ' %';
-    document.getElementById('val-edad').textContent = edadJub.toFixed(1).replace('.', ',') + ' años';
-    document.getElementById('val-absvac').textContent = slAbsVac.value + ' %';
-    document.getElementById('val-pi').textContent = `${slPiA1.value} % / ${slPiA2.value} %`;
-    document.getElementById('val-vol').textContent = ['', 'Baja', 'Media', 'Alta'][volLevel];
+  const FISCAL_SUBSCENARIOS = {
+    austeridad: { lbl: 'Austeridad dura', pib: -0.2, pol: 'austeridad',     ue: 'pde',     repos: 95,  edad: 66.0, vacFactor: 0.0,  vol: 3 },
+    contencion: { lbl: 'Contención',      pib:  1.5, pol: 'contencion',     ue: 'senda',   repos: 108, edad: 65.5, vacFactor: 0.50, vol: 2 },
+    central:    { lbl: 'Central',         pib:  2.2, pol: 'mixto_incierto', ue: 'senda',   repos: 120, edad: 65.0, vacFactor: 1.00, vol: 2 },
+    expansivo:  { lbl: 'Holgura fiscal',  pib:  2.8, pol: 'continuidad',    ue: 'holgado', repos: 130, edad: 64.5, vacFactor: 1.25, vol: 1 },
+  };
 
+  let activeStructKey = 'relevo_plan';
+  let activeSubKey = 'central';
+  let isCustomSim = false;
+
+  function buildPresetParams(structKey, subKey) {
+    const st = STRUCT_SCENARIOS[structKey] || STRUCT_SCENARIOS.relevo_plan;
+    const sub = FISCAL_SUBSCENARIOS[subKey] || FISCAL_SUBSCENARIOS.central;
+    const absvac = Math.min(100, Math.round((st.absvacBase * sub.vacFactor) / 5) * 5);
+    return {
+      pibMean: sub.pib,
+      polMode: sub.pol,
+      anioGiro: Number(st.giro),
+      ueMode: sub.ue,
+      reposBase: sub.repos / 100,
+      edadJub: sub.edad,
+      absVacBase: absvac / 100,
+      piShareA1: st.pia1 / 100,
+      piShareA2: st.pia2 / 100,
+      volLevel: sub.vol,
+      cascadaOn: st.cascada,
+      arqMin: st.arq,
+      sesgoOrg: st.sesgo,
+    };
+  }
+
+  function applyPresetToControls(structKey, subKey) {
+    const st = STRUCT_SCENARIOS[structKey] || STRUCT_SCENARIOS.relevo_plan;
+    const sub = FISCAL_SUBSCENARIOS[subKey] || FISCAL_SUBSCENARIOS.central;
+    const absvac = Math.min(100, Math.round((st.absvacBase * sub.vacFactor) / 5) * 5);
+    slPib.value = sub.pib;
+    selPol.value = sub.pol;
+    if (selArqMin) selArqMin.value = st.arq;
+    if (selSesgoOrg) selSesgoOrg.value = st.sesgo;
+    selAnioGiro.value = st.giro;
+    selUe.value = sub.ue;
+    slRepos.value = sub.repos;
+    slEdad.value = sub.edad;
+    slAbsVac.value = absvac;
+    slPiA1.value = st.pia1;
+    slPiA2.value = st.pia2;
+    slVol.value = sub.vol;
+    chkCascada.checked = st.cascada;
+  }
+
+  function computeSimulation(p) {
     const cuotaOtrosA1 = sb.A1_CSEE.cuota_otros_min_pct / 100;
     const cuotaOtrosA2 = sb.A2_CDEE.cuota_otros_min_pct / 100;
-    const bodyActiveA1 = sb.A1_CSEE.efectivos_ine_2026 / (1 - cuotaOtrosA1);
-    const bodyActiveA2 = sb.A2_CDEE.efectivos_ine_2026 / (1 - cuotaOtrosA2);
+    const ineActiveA1 = sb.A1_CSEE.efectivos_ine_2026;
+    const ineActiveA2 = sb.A2_CDEE.efectivos_ine_2026;
+    const bodyActiveA1 = ineActiveA1 / (1 - cuotaOtrosA1);
+    const bodyActiveA2 = ineActiveA2 / (1 - cuotaOtrosA2);
+    const otrosActiveA1 = bodyActiveA1 - ineActiveA1;
+    const otrosActiveA2 = bodyActiveA2 - ineActiveA2;
 
-    const ageFactor = 1 + (65 - edadJub) * 0.08;
+    const ageFactor = 1 + (65 - p.edadJub) * 0.08;
     const totalJubA1 = bodyActiveA1 * (sb.A1_CSEE.jubilacion_10y_base_pct / 100) * 0.9 * ageFactor;
     const totalJubA2 = bodyActiveA2 * (sb.A2_CDEE.jubilacion_10y_base_pct / 100) * 0.9 * ageFactor;
 
-    const baseWeights = sb.pesos_ola_babyboom_2027_2035.map((w, i) => Math.max(0.05, w.peso + (edadJub - 65) * 0.008 * (i - 4)));
+    const baseWeights = sb.pesos_ola_babyboom_2027_2035.map((w, i) => Math.max(0.05, w.peso + (p.edadJub - 65) * 0.008 * (i - 4)));
     const wSum = baseWeights.reduce((a, b) => a + b, 0);
     const normWeights = baseWeights.map((w) => w / wSum);
 
@@ -1837,83 +1899,168 @@
     const pipeA2Ine = (DM.pipeline_25_26.A2_CDEE.tl_pipeline * cobTlA2 + DM.pipeline_25_26.A2_CDEE.pi_pipeline * cobPiA2) * (1 - cuotaOtrosA2);
     const rawVacA1Ine = sb.A1_CSEE.rpt_vacantes_ine_puro + Math.round(sb.A1_CSEE.rpt_vacantes_ine_doble * 0.5);
     const rawVacA2Ine = sb.A2_CDEE.rpt_vacantes_ine_puro + Math.round(sb.A2_CDEE.rpt_vacantes_ine_doble * 0.5);
-    // Remanente de vacantes no cubiertas por el pipeline 2025-2026 (más colchón por bajas vegetativas durante los ~2 años de tránsito)
     const netVacA1Ine = Math.max(0, rawVacA1Ine + 22 - pipeA1Ine * 0.55);
     const netVacA2Ine = Math.max(0, rawVacA2Ine + 38 - pipeA2Ine * 0.75);
 
-    const ueMult = { holgado: 1.03, senda: 0.97, pde: 0.82 }[ueMode];
-    const volScale = [0, 0.55, 1.0, 1.55][volLevel];
+    const ueMult = { holgado: 1.04, senda: 0.98, pde: 0.86 }[p.ueMode] || 0.98;
+    const volScale = [0, 0.55, 1.0, 1.55][p.volLevel] || 1.0;
 
     const N_SIM = 300;
     const years = sb.pesos_ola_babyboom_2027_2035.map((w) => w.anio);
     const simA1 = years.map(() => []);
     const simA2 = years.map(() => []);
     const simReposEff = years.map(() => []);
+    const simShareOtrosA1 = [];
     const cum5A1 = [];
     const cum5A2 = [];
     const rng = mulberry32(20261201);
 
     for (let s = 0; s < N_SIM; s++) {
-      let trajPol = polMode;
-      if (polMode === 'mixto_incierto') {
+      let trajPol = p.polMode;
+      if (p.polMode === 'mixto_incierto') {
         const u = rng();
-        trajPol = u < 0.45 ? 'continuidad' : (u < 0.85 ? 'contencion' : 'austeridad');
+        trajPol = u < 0.52 ? 'continuidad' : (u < 0.88 ? 'contencion' : 'austeridad');
       }
-      let pibPath = pibMean + randn(rng) * 0.75 * volScale;
+      let pibPath = p.pibMean + randn(rng) * 0.75 * volScale;
       const jubShock = 1 + randn(rng) * 0.06 * volScale;
       let s5A1 = 0;
       let s5A2 = 0;
+      let sumExtA1 = 0;
+      let sumTotRawA1 = 0;
 
       for (let i = 0; i < years.length; i++) {
         const yr = years[i];
-        pibPath = 0.65 * pibPath + 0.35 * pibMean + randn(rng) * 0.85 * volScale;
+        pibPath = 0.65 * pibPath + 0.35 * p.pibMean + randn(rng) * 0.85 * volScale;
 
         let pibMult = 1.0;
-        if (pibPath < 0) pibMult = Math.max(0.35, 0.78 + pibPath * 0.18);
-        else if (pibPath < 2.0) pibMult = 0.84 + (pibPath / 2.0) * 0.16;
-        else pibMult = Math.min(1.08, 1.0 + (pibPath - 2.0) * 0.04);
+        if (pibPath < 0) pibMult = Math.max(0.62, 0.86 + pibPath * 0.12);
+        else if (pibPath < 2.0) pibMult = 0.88 + (pibPath / 2.0) * 0.12;
+        else pibMult = Math.min(1.07, 1.0 + (pibPath - 2.0) * 0.035);
 
         let polMult = 1.0;
         let vacMult = 1.0;
-        if (yr >= anioGiro) {
+        const inTurn = yr >= p.anioGiro;
+        const preBlend = (!inTurn && p.polMode !== 'continuidad') ? 0.45 : 1.0;
+        if (inTurn || preBlend < 1.0) {
+          let targetPol = 1.0;
+          let targetVac = 1.0;
           if (trajPol === 'contencion') {
-            polMult = 0.78 + randn(rng) * 0.06 * volScale;
-            vacMult = 0.35;
+            targetPol = 0.82 + randn(rng) * 0.05 * volScale;
+            targetVac = 0.45;
           } else if (trajPol === 'austeridad') {
-            polMult = 0.45 + randn(rng) * 0.09 * volScale;
-            vacMult = 0.0;
+            targetPol = 0.54 + randn(rng) * 0.07 * volScale;
+            targetVac = 0.0;
           } else {
-            polMult = 1.0 + randn(rng) * 0.05 * volScale;
-            vacMult = 1.0;
+            targetPol = 1.0 + randn(rng) * 0.04 * volScale;
+            targetVac = 1.0;
           }
+          const w = inTurn ? 1.0 : preBlend;
+          polMult = (1 - w) + targetPol * w;
+          vacMult = (1 - w) + targetVac * w;
         }
 
-        const reposEff = Math.max(0.20, Math.min(1.40, reposBase * pibMult * polMult * ueMult));
+        const reposEff = Math.max(0.32, Math.min(1.38, p.reposBase * pibMult * polMult * ueMult));
         simReposEff[i].push(reposEff * 100);
 
         const peso = normWeights[i];
-        const jubA1 = totalJubA1 * peso * jubShock;
-        const jubA2 = totalJubA2 * peso * jubShock;
+        const jubA1Ine = totalJubA1 * (1 - cuotaOtrosA1) * peso * jubShock;
+        const jubA1Ext = totalJubA1 * cuotaOtrosA1 * peso * jubShock;
+        const jubA2Ine = totalJubA2 * (1 - cuotaOtrosA2) * peso * jubShock;
+        const jubA2Ext = totalJubA2 * cuotaOtrosA2 * peso * jubShock;
 
-        const vacA1An = i < 5 ? ((netVacA1Ine * absVacBase * vacMult) / 5 / (1 - cuotaOtrosA1)) : 0;
-        const vacA2An = i < 5 ? ((netVacA2Ine * absVacBase * vacMult) / 5 / (1 - cuotaOtrosA2)) : 0;
+        // Vector 1: Arquitectura ministerial (planes ministerios / fusión de carteras vs oficinas del dato)
+        let minMultA1 = 1.0;
+        let minMultA2 = 1.0;
+        let extVacMult = 1.0;
+        let redeployA1 = 0;
+        let redeployA2 = 0;
+        let dataOfficeA1 = 0;
 
-        // Bajas vegetativas (excedencias, movilidad a otros cuerpos) + refuerzo estructural en ciencia de datos
-        const vegA1 = bodyActiveA1 * 0.024 * Math.min(1.0, reposEff);
-        const vegA2 = bodyActiveA2 * 0.030 * Math.min(1.0, reposEff);
-        const expMult = reposEff >= 0.95 ? Math.min(1.15, (reposEff - 0.85) / 0.35) : 0;
-        const expA1 = bodyActiveA1 * ((sb.A1_CSEE.demanda_estructural_anual_pct || 2.2) / 100) * expMult;
-        const expA2 = bodyActiveA2 * ((sb.A2_CDEE.demanda_estructural_anual_pct || 1.0) / 100) * expMult;
+        if (p.arqMin === 'compactacion') {
+          if (yr >= p.anioGiro) {
+            minMultA1 = 0.40;
+            minMultA2 = 0.62;
+            extVacMult = 0.10;
+            const d = yr - p.anioGiro;
+            const digestW = d === 0 ? 0.48 : (d === 1 ? 0.34 : (d === 2 ? 0.18 : 0));
+            redeployA1 = otrosActiveA1 * 0.14 * digestW * Math.min(1.0, reposEff + 0.15);
+            redeployA2 = otrosActiveA2 * 0.06 * digestW * Math.min(1.0, reposEff + 0.15);
+          } else {
+            minMultA1 = 0.94;
+            minMultA2 = 0.96;
+          }
+        } else if (p.arqMin === 'expansion_dato') {
+          const ramp = Math.min(1.0, (i + 1) / 5);
+          minMultA1 = 1.10 + 0.25 * ramp;
+          minMultA2 = 0.92;
+          extVacMult = 1.15;
+          dataOfficeA1 = otrosActiveA1 * (0.020 + 0.035 * ramp) * Math.min(1.12, Math.max(0.38, reposEff));
+        } else if (p.arqMin === 'prioridad_ine') {
+          minMultA1 = 0.58;
+          minMultA2 = 0.65;
+          extVacMult = 0.15;
+        }
 
-        // Turno Libre determinado por tasa de reposición + absorción de vacantes + expansión; PI añadida según cuota objetivo sin inflar artificialmente el total
-        const tlA1Raw = (jubA1 + vegA1) * reposEff + vacA1An + expA1;
-        const totA1 = Math.max(4, Math.round(tlA1Raw / Math.max(0.55, 1 - piShareA1 * 0.85)));
-        const piA1 = Math.round(totA1 * piShareA1);
+        // Vector 2: Sesgo tecnológico (IA + Registros) vs Choque territorial en Delegaciones INE
+        const techRamp = 0.20 + 0.80 * (i / 8);
+        let vacScheduleA1 = i < 5 ? 0.20 : 0;
+        let vacScheduleA2 = i < 5 ? 0.20 : 0;
+        let vacScaleA1 = 1.0;
+        let vacScaleA2 = 1.0;
+        let vegRateA1 = 0.024;
+        let vegRateA2 = 0.030;
+        let autoDampA2 = 1.0;
+        let expPctA1 = (sb.A1_CSEE.demanda_estructural_anual_pct || 2.2) / 100;
+        let expPctA2 = (sb.A2_CDEE.demanda_estructural_anual_pct || 1.0) / 100;
+        let extraTechA1 = 0;
 
-        // Cascada A2 -> A1: vacante interna en A2 (se repone a 1:1 acotado por reposEff, sin multiplicar x1.20)
-        const cascadaA2 = cascadaOn ? piA1 * cobPiA1 * (sb.A2_CDEE.cascada_desde_a1_pi_pct / 100) : 0;
-        const tlA2Raw = (jubA2 + vegA2) * reposEff + cascadaA2 * Math.min(1.0, reposEff) + vacA2An + expA2;
-        const totA2 = Math.max(8, Math.round(tlA2Raw / Math.max(0.65, 1 - piShareA2 * 0.85)));
+        if (p.sesgoOrg === 'ia_registros') {
+          extraTechA1 = bodyActiveA1 * (0.010 + 0.022 * techRamp) * Math.min(1.12, Math.max(0.40, reposEff));
+          autoDampA2 = 1.0 - 0.34 * techRamp;
+          vacScaleA2 = 0.45;
+          expPctA2 = 0;
+        } else if (p.sesgoOrg === 'territorial_pi') {
+          const frontW = [0.30, 0.26, 0.21, 0.13, 0.10, 0, 0, 0, 0][i] || 0;
+          vacScheduleA2 = frontW;
+          vacScaleA2 = 1.25;
+          vegRateA2 = i < 4 ? 0.039 : 0.028;
+          vacScaleA1 = 0.55;
+          expPctA1 = 0.006;
+          expPctA2 = i < 4 ? 0.015 : 0.005;
+        }
+
+        const vegA1Ine = ineActiveA1 * vegRateA1 * Math.min(1.0, reposEff);
+        const vegA1Ext = otrosActiveA1 * vegRateA1 * Math.min(1.0, reposEff) * minMultA1;
+        const vegA2Ine = ineActiveA2 * vegRateA2 * Math.min(1.0, reposEff) * autoDampA2;
+        const vegA2Ext = otrosActiveA2 * vegRateA2 * Math.min(1.0, reposEff) * minMultA2 * autoDampA2;
+
+        const vacA1IneAn = netVacA1Ine * p.absVacBase * vacMult * vacScheduleA1 * vacScaleA1;
+        const vacA1ExtAn = vacA1IneAn * (cuotaOtrosA1 / (1 - cuotaOtrosA1)) * extVacMult;
+        const vacA2IneAn = netVacA2Ine * p.absVacBase * vacMult * vacScheduleA2 * vacScaleA2;
+        const vacA2ExtAn = vacA2IneAn * (cuotaOtrosA2 / (1 - cuotaOtrosA2)) * extVacMult;
+
+        const expMult = reposEff >= 0.90 ? Math.min(1.15, (reposEff - 0.80) / 0.40) : 0;
+        const expA1Ine = ineActiveA1 * expPctA1 * expMult;
+        const expA1Ext = otrosActiveA1 * expPctA1 * expMult * minMultA1 + dataOfficeA1;
+        const expA2Ine = ineActiveA2 * expPctA2 * expMult * autoDampA2;
+        const expA2Ext = otrosActiveA2 * expPctA2 * expMult * minMultA2 * autoDampA2;
+
+        const needIneA1 = (jubA1Ine + vegA1Ine) * reposEff + vacA1IneAn + expA1Ine + extraTechA1 * 0.55;
+        const needExtA1 = Math.max(0, (jubA1Ext * minMultA1 + vegA1Ext) * reposEff + vacA1ExtAn + expA1Ext + extraTechA1 * 0.45);
+        const tlA1Raw = Math.max(4, needIneA1 + needExtA1 - redeployA1);
+        if (i < 5) {
+          sumExtA1 += Math.max(0, needExtA1 - redeployA1 * 0.7);
+          sumTotRawA1 += tlA1Raw;
+        }
+
+        const totA1 = Math.max(5, Math.round(tlA1Raw / Math.max(0.55, 1 - p.piShareA1 * 0.85)));
+        const piA1 = Math.round(totA1 * p.piShareA1);
+
+        const cascadaA2 = p.cascadaOn ? piA1 * cobPiA1 * (sb.A2_CDEE.cascada_desde_a1_pi_pct / 100) : 0;
+        const needIneA2 = (jubA2Ine * autoDampA2 + vegA2Ine) * reposEff + cascadaA2 * Math.min(1.0, reposEff) + vacA2IneAn + expA2Ine;
+        const needExtA2 = Math.max(0, (jubA2Ext * minMultA2 * autoDampA2 + vegA2Ext) * reposEff + vacA2ExtAn + expA2Ext);
+        const tlA2Raw = Math.max(7, needIneA2 + needExtA2 - redeployA2);
+        const totA2 = Math.max(9, Math.round(tlA2Raw / Math.max(0.65, 1 - p.piShareA2 * 0.85)));
 
         simA1[i].push(totA1);
         simA2[i].push(totA2);
@@ -1924,12 +2071,15 @@
       }
       cum5A1.push(s5A1);
       cum5A2.push(s5A2);
+      simShareOtrosA1.push(sumTotRawA1 > 0 ? (sumExtA1 / sumTotRawA1) * 100 : 0);
     }
 
     cum5A1.sort((a, b) => a - b);
     cum5A2.sort((a, b) => a - b);
+    simShareOtrosA1.sort((a, b) => a - b);
     const c5A1 = { p10: Math.round(quantile(cum5A1, 0.10)), p50: Math.round(quantile(cum5A1, 0.50)), p90: Math.round(quantile(cum5A1, 0.90)) };
     const c5A2 = { p10: Math.round(quantile(cum5A2, 0.10)), p50: Math.round(quantile(cum5A2, 0.50)), p90: Math.round(quantile(cum5A2, 0.90)) };
+    const otrosShareA1 = Math.round(quantile(simShareOtrosA1, 0.50));
 
     const proj = years.map((yr, i) => {
       const a1s = simA1[i].slice().sort((a, b) => a - b);
@@ -1941,13 +2091,66 @@
       const a2p10 = Math.round(quantile(a2s, 0.10));
       const a2p50 = Math.round(quantile(a2s, 0.50));
       const a2p90 = Math.round(quantile(a2s, 0.90));
-      const a1Pi = Math.round(a1p50 * piShareA1);
-      const a2Pi = Math.round(a2p50 * piShareA2);
+      const a1Pi = Math.round(a1p50 * p.piShareA1);
+      const a2Pi = Math.round(a2p50 * p.piShareA2);
       const jub1 = Math.round(totalJubA1 * normWeights[i]);
-      const casc = cascadaOn ? Math.round(a1Pi * cobPiA1 * (sb.A2_CDEE.cascada_desde_a1_pi_pct / 100)) : 0;
+      const casc = p.cascadaOn ? Math.round(a1Pi * cobPiA1 * (sb.A2_CDEE.cascada_desde_a1_pi_pct / 100)) : 0;
       const jub2 = Math.round(totalJubA2 * normWeights[i]) + casc;
       return { anio: yr, reposEffP50: Math.round(quantile(reps, 0.50)), a1p10, a1p50, a1p90, a1Tl: a1p50 - a1Pi, a1Pi, a2p10, a2p50, a2p90, a2Tl: a2p50 - a2Pi, a2Pi, jub1, jub2, casc };
     });
+
+    return { proj, c5A1, c5A2, otrosShareA1 };
+  }
+
+  function runSimulator() {
+    const curParams = {
+      pibMean: Number(slPib.value),
+      polMode: selPol.value,
+      anioGiro: Number(selAnioGiro.value),
+      ueMode: selUe.value,
+      reposBase: Number(slRepos.value) / 100,
+      edadJub: Number(slEdad.value),
+      absVacBase: Number(slAbsVac.value) / 100,
+      piShareA1: Number(slPiA1.value) / 100,
+      piShareA2: Number(slPiA2.value) / 100,
+      volLevel: Number(slVol.value),
+      cascadaOn: chkCascada.checked,
+      arqMin: (selArqMin && selArqMin.value) || 'estable',
+      sesgoOrg: (selSesgoOrg && selSesgoOrg.value) || 'neutro',
+    };
+
+    const polNames = { continuidad: 'Continuidad', contencion: 'Contención', austeridad: 'Austeridad', mixto_incierto: 'Incierto' };
+    const arqNames = { estable: 'Estable', compactacion: 'Recorte Min.', expansion_dato: 'Oficinas Dato', prioridad_ine: 'Prioridad INE' };
+    const sesgoNames = { neutro: 'Neutro', ia_registros: 'IA + Registros', territorial_pi: 'Deleg. + PI' };
+
+    document.getElementById('val-pib').textContent = (curParams.pibMean >= 0 ? '+' : '') + curParams.pibMean.toFixed(1).replace('.', ',') + ' %';
+    document.getElementById('val-ciclo').textContent = polNames[curParams.polMode] || curParams.polMode;
+    if (document.getElementById('val-arq-min')) document.getElementById('val-arq-min').textContent = arqNames[curParams.arqMin] || curParams.arqMin;
+    if (document.getElementById('val-sesgo-org')) document.getElementById('val-sesgo-org').textContent = sesgoNames[curParams.sesgoOrg] || curParams.sesgoOrg;
+    document.getElementById('val-anio-giro').textContent = String(curParams.anioGiro);
+    document.getElementById('val-ue').textContent = { holgado: 'Holgado', senda: 'Senda UE', pde: 'Ajuste PDE' }[curParams.ueMode];
+    document.getElementById('val-repos').textContent = slRepos.value + ' %';
+    document.getElementById('val-edad').textContent = curParams.edadJub.toFixed(1).replace('.', ',') + ' años';
+    document.getElementById('val-absvac').textContent = slAbsVac.value + ' %';
+    document.getElementById('val-pi').textContent = `${slPiA1.value} % / ${slPiA2.value} %`;
+    document.getElementById('val-vol').textContent = ['', 'Baja', 'Media', 'Alta'][curParams.volLevel];
+
+    const stObj = STRUCT_SCENARIOS[activeStructKey] || STRUCT_SCENARIOS.relevo_plan;
+    const subObj = FISCAL_SUBSCENARIOS[activeSubKey] || FISCAL_SUBSCENARIOS.central;
+    if (scenDescBox) {
+      scenDescBox.innerHTML = isCustomSim
+        ? `<strong>Ajuste manual activo:</strong> Arquitectura <b>${esc(arqNames[curParams.arqMin])}</b> · Vector <b>${esc(sesgoNames[curParams.sesgoOrg])}</b>. Pulsa un escenario arriba para volver a los presets.`
+        : stObj.desc;
+    }
+
+    const { proj, c5A1, c5A2, otrosShareA1 } = computeSimulation(curParams);
+    const compareOn = !!(chkCompareScen && chkCompareScen.checked);
+    const overlaySims = {};
+    if (compareOn) {
+      Object.keys(STRUCT_SCENARIOS).forEach((sk) => {
+        overlaySims[sk] = computeSimulation(buildPresetParams(sk, activeSubKey)).proj;
+      });
+    }
 
     const p5 = proj.slice(0, 5);
     const avg = (arr, fn) => Math.round(arr.reduce((s, r) => s + fn(r), 0) / arr.length);
@@ -1956,28 +2159,29 @@
     const histAvgA1 = avg(histA1, (r) => r.oep_total);
     const histAvgA2 = avg(histA2, (r) => r.oep_total);
     const repAvg5 = avg(p5, (r) => r.reposEffP50);
+    const scenTitle = isCustomSim ? 'Personalizado' : `${stObj.lbl} · Subescenario ${subObj.lbl}`;
 
     document.getElementById('sim-live-summary').innerHTML = `
-      <strong>Escenario activo:</strong> ${esc(activeScenarioLabel)} ·
-      Tasa legal base <strong>${Number(slRepos.value)} %</strong> ajustada por PIB (${(pibMean >= 0 ? '+' : '') + pibMean.toFixed(1).replace('.', ',')} %), clima <strong>${esc(polNames[polMode] || polMode)}</strong> y reglas UE →
-      <strong>Reposición efectiva resultante (2027–31): ${repAvg5} %</strong>.
+      <strong>Escenario activo:</strong> ${esc(scenTitle)} ·
+      Reposición efectiva media (2027–31): <strong>${repAvg5} %</strong> ·
+      Cuota est. <strong>Otros Ministerios en A1: ~${otrosShareA1} %</strong> (INE ~${100 - otrosShareA1} %; histórico 39 %).
     `;
 
     document.getElementById('kpi-sim').innerHTML = `
       <div class="kpi-card c-a1" data-ep="interp">
-        <div class="kpi-top"><div class="kpi-label">A1 medio anual 2027–2031 (Central)</div>${epBadge('interp', 'Proyección')}</div>
+        <div class="kpi-top"><div class="kpi-label">A1 medio anual 2027–2031 (P50)</div>${epBadge('interp', 'Proyección')}</div>
         <div class="kpi-val">~${Math.round(c5A1.p50 / 5)} <span style="font-size:0.82rem;color:var(--ink-soft)">plazas/año</span></div>
-        <div class="kpi-sub">Prudente – Favorable: <strong>[${Math.round(c5A1.p10 / 5)} – ${Math.round(c5A1.p90 / 5)}]</strong> · Media real 22–26: ${histAvgA1}</div>
+        <div class="kpi-sub">Rango P10–P90: <strong>[${Math.round(c5A1.p10 / 5)} – ${Math.round(c5A1.p90 / 5)}]</strong> · TL ~${Math.round((c5A1.p50 / 5) * (1 - curParams.piShareA1))} · Media 22–26: ${histAvgA1}</div>
       </div>
       <div class="kpi-card c-a2" data-ep="interp">
-        <div class="kpi-top"><div class="kpi-label">A2 medio anual 2027–2031 (Central)</div>${epBadge('interp', 'Proyección')}</div>
+        <div class="kpi-top"><div class="kpi-label">A2 medio anual 2027–2031 (P50)</div>${epBadge('interp', 'Proyección')}</div>
         <div class="kpi-val">~${Math.round(c5A2.p50 / 5)} <span style="font-size:0.82rem;color:var(--ink-soft)">plazas/año</span></div>
-        <div class="kpi-sub">Prudente – Favorable: <strong>[${Math.round(c5A2.p10 / 5)} – ${Math.round(c5A2.p90 / 5)}]</strong> · Media real 22–26: ${histAvgA2}</div>
+        <div class="kpi-sub">Rango P10–P90: <strong>[${Math.round(c5A2.p10 / 5)} – ${Math.round(c5A2.p90 / 5)}]</strong> · TL ~${Math.round((c5A2.p50 / 5) * (1 - curParams.piShareA2))} · Media 22–26: ${histAvgA2}</div>
       </div>
       <div class="kpi-card c-alert" data-ep="interp">
         <div class="kpi-top"><div class="kpi-label">Jubilaciones est. 2027–2031 (5 años)</div>${epBadge('interp', 'Proyección')}</div>
         <div class="kpi-val">${fmt(p5.reduce((s, r) => s + r.jub1, 0))} A1 · ${fmt(p5.reduce((s, r) => s + r.jub2, 0))} A2</div>
-        <div class="kpi-sub">En todo el cuerpo AGE (incl. cascada PI; OEP suma además rotación vegetativa y vacantes)</div>
+        <div class="kpi-sub">Total cuerpo AGE (incl. cascada PI; la OEP depende además de ministerios, IA y vacantes)</div>
       </div>
     `;
 
@@ -1993,6 +2197,29 @@
       const p50Series = [...Array(nH - 1).fill(null), lastHistVal, ...proj.map((x) => x[p50Key])];
       const p90Line = [...Array(nH - 1).fill(null), lastHistVal, ...proj.map((x) => x[p90Key])];
 
+      const activeLineName = isCustomSim ? 'Activo (P50)' : `${stObj.short} (P50)`;
+      const legendNames = ['OEP Real (2014–26)', 'Banda P10–P90', activeLineName];
+      const extraSeries = [];
+
+      if (compareOn) {
+        Object.keys(STRUCT_SCENARIOS).forEach((sk) => {
+          if (!isCustomSim && sk === activeStructKey) return;
+          const st = STRUCT_SCENARIOS[sk];
+          const sName = st.short;
+          legendNames.push(sName);
+          extraSeries.push({
+            name: sName,
+            type: 'line',
+            smooth: 0.2,
+            symbol: 'circle',
+            symbolSize: 4,
+            lineStyle: { width: 1.8, type: 'dashed', color: st.color, opacity: 0.78 },
+            itemStyle: { color: st.color },
+            data: [...Array(nH - 1).fill(null), lastHistVal, ...overlaySims[sk].map((x) => x[p50Key])],
+          });
+        });
+      }
+
       getChart(domId).setOption({
         tooltip: {
           trigger: 'axis',
@@ -2005,18 +2232,24 @@
             const r = proj.find((x) => String(x.anio) + '*' === lbl);
             const tl = bodyKey === 'A1_CSEE' ? r.a1Tl : r.a2Tl;
             const pi = bodyKey === 'A1_CSEE' ? r.a1Pi : r.a2Pi;
-            return `<strong>${r.anio} (Proyección · Repos. ${r.reposEffP50} %)</strong><br/>
-              Favorable (P90): <b>${r[p90Key]}</b><br/>
-              <b>Central (P50): ${r[p50Key]}</b> (TL ~${tl} · PI ~${pi})<br/>
-              Prudente (P10): <b>${r[p10Key]}</b>`;
+            let html = `<strong>${r.anio} · ${esc(isCustomSim ? 'Personalizado' : stObj.short)} (${esc(subObj.lbl)})</strong><br/>
+              P90 Favorable: <b>${r[p90Key]}</b> · <b>P50: ${r[p50Key]}</b> (TL ~${tl} · PI ~${pi}) · P10: <b>${r[p10Key]}</b>`;
+            if (compareOn) {
+              html += `<br/><span style="font-size:11px;color:#cbd5e1">Cruces P50 (${esc(subObj.lbl)}):</span>`;
+              Object.keys(STRUCT_SCENARIOS).forEach((sk) => {
+                const ov = overlaySims[sk].find((x) => x.anio === r.anio);
+                if (ov) html += `<br/>• ${esc(STRUCT_SCENARIOS[sk].short)}: <b>${ov[p50Key]}</b>`;
+              });
+            }
+            return html;
           },
         },
         legend: {
           bottom: 0,
           type: 'scroll',
-          data: ['OEP Real (2014–26)', 'Rango probable (Prudente–Favorable)', 'Escenario Central (P50)'],
+          data: legendNames,
         },
-        grid: { left: 16, right: 16, top: 42, bottom: 60, containLabel: true },
+        grid: { left: 16, right: 16, top: 42, bottom: 64, containLabel: true },
         xAxis: { type: 'category', data: yrsAll, axisLabel: { fontSize: 10, rotate: 38 } },
         yAxis: { type: 'value', name: 'Plazas OEP', nameTextStyle: { align: 'left' } },
         series: [
@@ -2031,9 +2264,10 @@
             },
           },
           { name: '_p10_base', type: 'line', stack: 'fan', symbol: 'none', lineStyle: { width: 1, type: 'dotted', color: '#dc2626' }, areaStyle: { color: 'transparent' }, data: p10Series },
-          { name: 'Rango probable (Prudente–Favorable)', type: 'line', stack: 'fan', symbol: 'none', lineStyle: { width: 0 }, itemStyle: { color: colorMain }, areaStyle: { color: colorMain, opacity: 0.22 }, data: bandSpread },
+          { name: 'Banda P10–P90', type: 'line', stack: 'fan', symbol: 'none', lineStyle: { width: 0 }, itemStyle: { color: colorMain }, areaStyle: { color: colorMain, opacity: 0.20 }, data: bandSpread },
           { name: '_p90_top', type: 'line', symbol: 'none', lineStyle: { width: 1, type: 'dotted', color: colorMain }, data: p90Line },
-          { name: 'Escenario Central (P50)', type: 'line', smooth: 0.25, symbolSize: 6, lineStyle: { width: 3, color: COLORS.DARK }, itemStyle: { color: COLORS.DARK }, data: p50Series },
+          { name: activeLineName, type: 'line', smooth: 0.25, symbolSize: 6, lineStyle: { width: 3.2, color: isCustomSim ? COLORS.DARK : stObj.color }, itemStyle: { color: isCustomSim ? COLORS.DARK : stObj.color }, z: 5, data: p50Series },
+          ...extraSeries,
         ],
       }, true);
     }
@@ -2067,34 +2301,45 @@
     applyEpFilter();
   }
 
-  [slPib, selPol, selAnioGiro, selUe, slRepos, slEdad, slAbsVac, slPiA1, slPiA2, slVol, chkCascada].forEach((el) => {
+  [slPib, selPol, selArqMin, selSesgoOrg, selAnioGiro, selUe, slRepos, slEdad, slAbsVac, slPiA1, slPiA2, slVol, chkCascada].filter(Boolean).forEach((el) => {
     const onManual = () => {
-      document.querySelectorAll('.scen-btn').forEach((x) => x.classList.remove('active'));
-      activeScenarioLabel = 'Personalizado';
+      document.querySelectorAll('.scen-btn, .subscen-btn').forEach((x) => x.classList.remove('active'));
+      isCustomSim = true;
       runSimulator();
     };
     el.addEventListener('input', onManual);
     el.addEventListener('change', onManual);
   });
 
-  const SCENARIOS = {
-    austeridad_crisis:   { lbl: 'Austeridad (Crisis / Recorte)',   pib: -0.5, pol: 'austeridad',     giro: '2027', ue: 'pde',     repos: 95,  edad: 66.0, absvac: 0,  pia1: 18, pia2: 10, vol: 3, cascada: true },
-    contencion_moderada: { lbl: 'Contención (Estilo 2015–17)',     pib:  1.6, pol: 'contencion',     giro: '2028', ue: 'senda',   repos: 105, edad: 65.5, absvac: 20, pia1: 22, pia2: 12, vol: 2, cascada: true },
-    base:                { lbl: 'Escenario Central (PIB actual)',  pib:  2.2, pol: 'mixto_incierto', giro: '2028', ue: 'senda',   repos: 120, edad: 65.0, absvac: 50, pia1: 25, pia2: 14, vol: 2, cascada: true },
-    expansivo:           { lbl: 'Impulso (Choque vacantes)',       pib:  2.8, pol: 'continuidad',    giro: '2028', ue: 'holgado', repos: 125, edad: 64.0, absvac: 90, pia1: 28, pia2: 15, vol: 1, cascada: true },
-  };
+  if (chkCompareScen) {
+    chkCompareScen.addEventListener('change', () => runSimulator());
+  }
+
   document.querySelectorAll('.scen-btn').forEach((b) => {
     b.addEventListener('click', () => {
-      document.querySelectorAll('.scen-btn').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      const s = SCENARIOS[b.dataset.scen];
-      activeScenarioLabel = s.lbl;
-      slPib.value = s.pib; selPol.value = s.pol; selAnioGiro.value = s.giro; selUe.value = s.ue;
-      slRepos.value = s.repos; slEdad.value = s.edad; slAbsVac.value = s.absvac;
-      slPiA1.value = s.pia1; slPiA2.value = s.pia2; slVol.value = s.vol; chkCascada.checked = s.cascada;
+      if (!STRUCT_SCENARIOS[b.dataset.scen]) return;
+      activeStructKey = b.dataset.scen;
+      isCustomSim = false;
+      document.querySelectorAll('.scen-btn').forEach((x) => x.classList.toggle('active', x.dataset.scen === activeStructKey));
+      document.querySelectorAll('.subscen-btn').forEach((x) => x.classList.toggle('active', x.dataset.sub === activeSubKey));
+      applyPresetToControls(activeStructKey, activeSubKey);
       runSimulator();
     });
   });
+
+  document.querySelectorAll('.subscen-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (!FISCAL_SUBSCENARIOS[b.dataset.sub]) return;
+      activeSubKey = b.dataset.sub;
+      isCustomSim = false;
+      document.querySelectorAll('.scen-btn').forEach((x) => x.classList.toggle('active', x.dataset.scen === activeStructKey));
+      document.querySelectorAll('.subscen-btn').forEach((x) => x.classList.toggle('active', x.dataset.sub === activeSubKey));
+      applyPresetToControls(activeStructKey, activeSubKey);
+      runSimulator();
+    });
+  });
+
+  applyPresetToControls(activeStructKey, activeSubKey);
   runSimulator();
 
   // ==================== TAB 5: METODOLOGÍA Y FUENTES ====================

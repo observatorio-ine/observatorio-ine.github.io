@@ -414,18 +414,34 @@
               <h2 class="card-title">Simulador de futuras OEP 2027–2035 (A1 y A2 · 300 trayectorias)</h2>
               <span class="ep-badge ep-interp"><span class="ep-dot"></span>Proyección</span>
             </div>
-            <p class="card-desc">Cruza la ola de jubilaciones con el crecimiento del PIB, el ciclo político-fiscal y la cobertura de vacantes (descontando el tránsito OEP 25–26). <strong>¿Y C1 Estadística?</strong> Al depender de la funcionarización M1→C1 y la externalización de campo, no sigue una fórmula mecánica fija, pero cuenta con <strong>223 plazas aprobadas (OEP 25–26)</strong> y concentra junto a M1 el <strong>~80 % de las bajas a 10 años</strong>.</p>
+            <p class="card-desc">Modela <strong>4 escenarios estructurales descorrelacionados</strong> (planes de Función Pública, posible reducción/fusión de ministerios, giro IA/registros administrativos y blindaje territorial) combinables con <strong>4 subescenarios presupuestarios</strong> (de austeridad dura a holgura fiscal). <strong>¿Y C1 Estadística?</strong> Depende de la funcionarización M1→C1 y el modelo de campo, con <strong>223 plazas aprobadas (OEP 25–26)</strong> y el <strong>~80 % de las bajas a 10 años</strong> junto a M1.</p>
           </div>
         </div>
 
         <div class="grid-sim">
           <aside class="sim-panel" data-ep="interp">
+            <span class="scen-block-lbl">A. Escenario estructural (política AGE / INE)</span>
             <div class="scenario-btns">
-              <button class="scen-btn" data-scen="austeridad_crisis">Austeridad (Recorte)</button>
-              <button class="scen-btn" data-scen="contencion_moderada">Contención (2015–17)</button>
-              <button class="scen-btn active" data-scen="base">Escenario Central</button>
-              <button class="scen-btn" data-scen="expansivo">Impulso vacantes</button>
+              <button class="scen-btn active" data-scen="relevo_plan" type="button">1. Relevo + Plan FP</button>
+              <button class="scen-btn" data-scen="compactacion_min" type="button">2. Recorte Ministerios</button>
+              <button class="scen-btn" data-scen="ia_dato_federado" type="button">3. Giro IA + Dato</button>
+              <button class="scen-btn" data-scen="red_territorial" type="button">4. Red INE + Prom. Int.</button>
             </div>
+
+            <span class="scen-block-lbl">B. Subescenario fiscal (intensidad en este escenario)</span>
+            <div class="subscen-btns">
+              <button class="subscen-btn" data-sub="austeridad" type="button">Austeridad</button>
+              <button class="subscen-btn" data-sub="contencion" type="button">Contención</button>
+              <button class="subscen-btn active" data-sub="central" type="button">Central</button>
+              <button class="subscen-btn" data-sub="expansivo" type="button">Holgura</button>
+            </div>
+
+            <div class="scen-desc-box" id="scen-desc-box"></div>
+
+            <label class="compare-toggle">
+              <input type="checkbox" id="chk-compare-scen" checked />
+              <span>Superponer los 4 escenarios (ver cruces P50)</span>
+            </label>
 
             <div class="slider-group">
               <div class="slider-head">
@@ -444,7 +460,7 @@
               <select id="sel-politica" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:6px 8px">
                 <option value="continuidad">Continuidad expansiva (~110–120 %)</option>
                 <option value="contencion">Contención moderada (~85–95 %)</option>
-                <option value="austeridad">Austeridad dura (~35–55 %)</option>
+                <option value="austeridad">Austeridad dura (~45–60 %)</option>
                 <option value="mixto_incierto" selected>Incierto (mezcla de escenarios)</option>
               </select>
             </div>
@@ -452,15 +468,32 @@
             <div class="slider-group">
               <div class="slider-head">
                 <span>3. Cobertura vacantes netas</span>
-                <span class="slider-val" id="val-absvac">50 %</span>
+                <span class="slider-val" id="val-absvac">55 %</span>
               </div>
-              <input type="range" id="sl-absvac" min="0" max="100" step="10" value="50" />
+              <input type="range" id="sl-absvac" min="0" max="100" step="5" value="55" />
             </div>
 
             <details class="adv-details">
-              <summary>⚙️ Ajustes avanzados del modelo (6)</summary>
+              <summary>⚙️ Ajustes avanzados y ministerios (8)</summary>
               <div class="slider-group">
-                <div class="slider-head"><span>Año cambio ciclo</span><span class="slider-val" id="val-anio-giro">2028</span></div>
+                <div class="slider-head"><span>Arquitectura ministerial</span><span class="slider-val" id="val-arq-min">Estable</span></div>
+                <select id="sel-arq-min" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:5px 8px">
+                  <option value="estable" selected>Estable (~39 % A1 / ~30 % A2 en otros min.)</option>
+                  <option value="compactacion">Compactación (fusión 22→14 ministerios)</option>
+                  <option value="expansion_dato">Expansión Oficinas del Dato ministeriales</option>
+                  <option value="prioridad_ine">Congelación externa (prioridad red INE)</option>
+                </select>
+              </div>
+              <div class="slider-group">
+                <div class="slider-head"><span>Vector tecnológico / red</span><span class="slider-val" id="val-sesgo-org">Neutro</span></div>
+                <select id="sel-sesgo-org" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:5px 8px">
+                  <option value="neutro" selected>Neutro (proporcional a bajas)</option>
+                  <option value="ia_registros">IA + Registros (prima A1, automatiza A2)</option>
+                  <option value="territorial_pi">Choque Delegaciones + Prom. Interna (prima A2)</option>
+                </select>
+              </div>
+              <div class="slider-group">
+                <div class="slider-head"><span>Año cambio ciclo / giro</span><span class="slider-val" id="val-anio-giro">2028</span></div>
                 <select id="sel-anio-giro" class="select-ctrl" style="width:100%;font-size:0.79rem;padding:5px 8px">
                   <option value="2027">Desde 2027</option>
                   <option value="2028" selected>Desde 2028</option>
